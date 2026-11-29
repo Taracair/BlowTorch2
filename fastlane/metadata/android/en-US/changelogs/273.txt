@@ -1,0 +1,4 @@
+BlowTorch 2 v2.5.2
+Import Server List also accepts a single world's settings file. Importing a list asks whether to add or replace; replacing asks you to type YES. A name already on the list is added as Name (2).
+A wide button set opened in portrait no longer stays piled on the right edge in landscape. A row saved just above the screen is drawn on screen.
+Plugins can send HTTP headers, read response headers and schedule callbacks, and a call from a window script waits for a running trigger.
