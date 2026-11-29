@@ -72,7 +72,7 @@ public class SDCardUtils {
      * Access. App-wide grant, not per world.
      */
     public static final String ALL_FILES_ACCESS_GRANT_HINT =
-            "Grant \"All files access\" for BlowTorch, then tap Manage Storage Access again to create /BlowTorch/.";
+            "Grant \"All files access\" for BlowTorch, then tap Manage storage access again to create /BlowTorch/.";
 
     public static void toastAllFilesAccessGrantHint(Context context) {
         if (context == null) {

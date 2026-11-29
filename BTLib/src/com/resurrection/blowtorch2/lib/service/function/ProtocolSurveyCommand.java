@@ -158,25 +158,25 @@ public class ProtocolSurveyCommand extends SpecialCommand {
 
 	private static String labelFor(final String key) {
 		if (ProtocolSurvey.KEY_GMCP.equals(key)) {
-			return "Use GMCP?";
+			return "Use GMCP";
 		}
 		if (ProtocolSurvey.KEY_MXP.equals(key)) {
-			return "Use MXP?";
+			return "Use MXP";
 		}
 		if (ProtocolSurvey.KEY_MCCP.equals(key)) {
-			return "Use MCCP?";
+			return "Use MCCP";
 		}
 		if (ProtocolSurvey.KEY_MSDP.equals(key)) {
-			return "Use MSDP?";
+			return "Use MSDP";
 		}
 		if (ProtocolSurvey.KEY_MSSP.equals(key)) {
-			return "Use MSSP?";
+			return "Use MSSP";
 		}
 		if (ProtocolSurvey.KEY_MCP.equals(key)) {
-			return "Use MCP?";
+			return "Use MCP";
 		}
 		if (ProtocolSurvey.KEY_OSC8.equals(key)) {
-			return "Use OSC 8?";
+			return "Use OSC 8";
 		}
 		return key;
 	}
@@ -187,7 +187,7 @@ public class ProtocolSurveyCommand extends SpecialCommand {
 				+ ".protocols enable   turn on offered-but-off switches\n"
 				+ "GMCP / MCP / MXP live under Options → Protocols.\n"
 				+ "MTTS / MSDP / MSSP / MCCP live under Options → Protocols → Telnet.\n"
-				+ "Use OSC 8? is Options → Window. .msdp and .mssp dump caches.\n";
+				+ "Use OSC 8 is Options → Window. .msdp and .mssp dump caches.\n";
 	}
 
 	private static boolean boolOpt(final Connection c, final String key,

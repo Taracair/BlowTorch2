@@ -318,7 +318,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	/** Restore button_window above game windows after text selection ends. */
 	public static final int MESSAGE_TEXTSELECTION_RELEASE = 921;
 	protected static final int MESSAGE_MAPPER_UI = 922;
-	/** Re-apply IME chrome lift after Window → Keep text still with keyboard? changes. */
+	/** Re-apply IME chrome lift after Window → Keep text still with keyboard changes. */
 	public static final int MESSAGE_REFRESH_IME_LIFT = 923;
 	/** Main window scroll sensitivity changed; overlays set to inherit must follow. */
 	public static final int MESSAGE_REFRESH_EXTRA_TEXT_SCROLL = 927;
@@ -2239,8 +2239,8 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 			menu.add(0,102,0,"Button Sets");
 		} else {
 			menu.add(0,103,0,"Edit Settings");
-			menu.add(0,104,0,"Import Settings");
-			menu.add(0,105,0,"Export Settings");
+			menu.add(0,104,0,"Import settings");
+			menu.add(0,105,0,"Export settings");
 		}
 		
 		return true;
@@ -2381,11 +2381,11 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 		menu.add(0, 1050, 1050, "Search scrollback");
 		menu.add(0, 1060, 1060, "Session logs");
 		menu.add(0, 1100,1100,"Reload Settings");
-		// Reset Settings moved to Options → Miscellaneous, with Export and
+		// Reset settings moved to Options → Miscellaneous, with Export and
 		// Import. It throws away every alias, trigger, timer and button in the
 		// world, and it sat one tap from Reconnect and Disconnect. The id stays
 		// wired below for the Options entry.
-		// Export/Import Settings moved to Options → Miscellaneous, next to the
+		// Export/Import settings moved to Options → Miscellaneous, next to the
 		// storage settings they depend on. This menu was sixteen items long and
 		// these two are setup-and-migration jobs, not things you reach for mid
 		// session. The menu ids stay wired for the Options entries.
@@ -5257,7 +5257,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	}
 
 	/**
-	 * Options → Window → Keep text still with keyboard?
+	 * Options → Window → Keep text still with keyboard
 	 * When true, {@link ChromeController#applyImeChromeLift} leaves game text untranslated.
 	 */
 	boolean keepTextStillWithIme() {
@@ -6807,7 +6807,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 		applyGrowInputBar(mGrowInputBar);
 	}
 
-	/** Apply Options → Input → Grow Input Bar? / {@code .wrap} to the input field. */
+	/** Apply Options → Input → Grow input bar / {@code .wrap} to the input field. */
 	private void applyGrowInputBar(boolean grow) {
 		applyGrowInputBar(grow, false);
 	}
@@ -9353,7 +9353,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	private static final int INPUT_GROW_MAX_LINES = 7;
 	/** When true, input bar grows with multiline text (default / .wrap on). */
 	private boolean mGrowInputBar = true;
-	/** Options → Input → Hyphenate long words? Drawn hyphen, not sent. */
+	/** Options → Input → Hyphenate long words Drawn hyphen, not sent. */
 	private boolean mInputHyphenate = false;
 	/** Denser breaks. Used only while {@link #mInputHyphenate} is on. */
 	private boolean mInputHyphenFull = false;
@@ -11894,7 +11894,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	}
 
 	/**
-	 * Options → Window → Show Edit button? Default on.
+	 * Options → Window → Show Edit button Default on.
 	 * When off, use {@code .editpanel on|off} for the tools strip.
 	 */
 	private boolean showInputEditButtonPref() {
@@ -11902,7 +11902,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	}
 
 	/**
-	 * Options → Window → Show Send button? Default on.
+	 * Options → Window → Show Send button Default on.
 	 * When off, send with IME Send/Enter or {@code .kb flush}.
 	 */
 	private boolean showInputSendButtonPref() {
@@ -13445,18 +13445,18 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 		return ret;
 	}
 
-	/** Options → Miscellaneous → Manage Storage Access. */
-	/** Options → Miscellaneous → Reset Settings. Same confirm dialog as before. */
+	/** Options → Miscellaneous → Manage storage access. */
+	/** Options → Miscellaneous → Reset settings. Same confirm dialog as before. */
 	public void resetSettingsFromOptions() {
 		settingsTransfer.doResetDialog();
 	}
 
-	/** Options → Miscellaneous → Export Settings. Same path as the old menu item. */
+	/** Options → Miscellaneous → Export settings. Same path as the old menu item. */
 	public void exportSettingsFromOptions() {
 		settingsTransfer.doExportDialog();
 	}
 
-	/** Options → Miscellaneous → Import Settings. Same path as the old menu item. */
+	/** Options → Miscellaneous → Import settings. Same path as the old menu item. */
 	public void importSettingsFromOptions() {
 		settingsTransfer.doImportDialog(SDCardUtils.hasStoragePermissions(this));
 	}

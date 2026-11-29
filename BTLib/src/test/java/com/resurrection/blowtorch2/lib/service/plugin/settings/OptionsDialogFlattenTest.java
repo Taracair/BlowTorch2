@@ -46,7 +46,7 @@ public class OptionsDialogFlattenTest {
 		assertFalse(hasHeader(rows, "Links"));
 		assertFalse(hasHeader(rows, "Text"));
 		assertNull(optionNamed(rows, "Font"));
-		assertNull(optionNamed(rows, "Use OSC 8?"));
+		assertNull(optionNamed(rows, "Use OSC 8"));
 
 		assertEquals("osc8_links", links.findOptionByKey("osc8_links").getKey());
 		assertEquals("hyperlinks_enabled",
@@ -73,13 +73,13 @@ public class OptionsDialogFlattenTest {
 		ArrayList<OptionsDialog.PageRow> textRows = OptionsDialog.pageRows(text);
 		assertSame(avoid, optionNamed(textRows, "Avoid buttons"));
 		assertFalse(hasHeader(textRows, "Avoid buttons"));
-		assertNull(optionNamed(textRows, "Wrap around buttons?"));
+		assertNull(optionNamed(textRows, "Wrap around buttons"));
 		assertNull(optionNamed(textRows, "Flow"));
 
 		ArrayList<OptionsDialog.PageRow> rows = OptionsDialog.pageRows(avoid);
 		assertEquals(4, rows.size());
 		assertEquals("text_avoid_buttons", rows.get(0).option.getKey());
-		assertEquals("Wrap around buttons?", rows.get(0).option.getTitle());
+		assertEquals("Wrap around buttons", rows.get(0).option.getTitle());
 		assertEquals("text_avoid_buttons_flow", rows.get(1).option.getKey());
 		assertEquals("Flow", rows.get(1).option.getTitle());
 		assertEquals("text_avoid_buttons_break", rows.get(2).option.getKey());

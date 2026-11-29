@@ -2570,7 +2570,7 @@ public class MapperOverlayController
 			if (!isRecordingNow() && !isTextCaptureNow()) {
 				Toast.makeText(host.getMainWindow(),
 						"Name takes the room from the recent lines while Record is on"
-								+ " or a Capture Room ID Regex is set.",
+								+ " or a Capture room ID regex is set.",
 						Toast.LENGTH_SHORT).show();
 			} else if (controller != null) {
 				toastStatus(controller.nameFromBuffer());
@@ -3488,7 +3488,7 @@ public class MapperOverlayController
 	/** Text mapping draws on its own; only Edit is needed, and Record must be off. */
 	private void enterEditForTextCapture(final MainWindow activity) {
 		if (!isTextCaptureNow()) {
-			Toast.makeText(activity, "Set Options → Mapper → Capture Room ID Regex, then switch"
+			Toast.makeText(activity, "Set Options → Mapper → Capture room ID regex, then switch"
 					+ " to Edit and walk; leave Record off. ⋮ → Help → Mapper has examples.",
 					Toast.LENGTH_LONG).show();
 			return;

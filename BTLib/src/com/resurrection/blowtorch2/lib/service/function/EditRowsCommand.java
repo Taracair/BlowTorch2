@@ -25,7 +25,7 @@ public class EditRowsCommand extends SpecialCommand {
 					+ "Two-row Edit strip in landscape is currently "
 					+ (on ? "on" : "off") + ".\n"
 					+ usage()
-					+ "Also: Options → Window → Edit strip: two rows in landscape?\n");
+					+ "Also: Options → Window → Edit strip: two rows in landscape\n");
 			return null;
 		}
 

@@ -3,6 +3,7 @@ package com.resurrection.blowtorch2.lib.launcher;
 import android.Manifest;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -39,6 +40,7 @@ import android.app.LauncherActivity;
 import android.app.ProgressDialog;
 import android.app.ActivityManager.RunningServiceInfo;
 import android.app.AlertDialog.Builder;
+import android.database.Cursor;
 import android.content.ComponentName;
 import android.content.res.ColorStateList;
 import android.content.Context;
@@ -56,6 +58,7 @@ import android.content.res.Resources;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -85,9 +88,11 @@ import android.view.Window;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.text.TextUtils;
@@ -106,6 +111,8 @@ import com.resurrection.blowtorch2.lib.service.ILauncherCallback;
 import com.resurrection.blowtorch2.lib.service.StellarService;
 import com.resurrection.blowtorch2.lib.window.MainWindow;
 import com.resurrection.blowtorch2.lib.settings.ConfigurationLoader;
+import com.resurrection.blowtorch2.lib.settings.SettingsFileNames;
+import com.resurrection.blowtorch2.lib.util.AtomicFiles;
 import com.resurrection.blowtorch2.lib.util.BlowTorchLogger;
 import com.resurrection.blowtorch2.lib.util.TimingLine;
 import com.resurrection.blowtorch2.lib.util.TimingTrace;
@@ -144,6 +151,12 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 	protected static final int MESSAGE_EXPORT = 3;
 
 	protected static final int MESSAGE_USERNAME = 4;
+
+	/** World-settings file waiting on the new-connection dialog. */
+	private String pendingWorldSettingsPath;
+
+	/** Set when a world file was written and the launcher list has not been saved yet. */
+	private String importedSettingsFile;
 
 	protected static final int RP_INFO = 100;
 	protected static final int RP_EXPORT = 102;
@@ -244,14 +257,31 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 				case MESSAGE_IMPORT:
 
 					//if the file exists, we will get here, if not, it will go to file not found.
+					String importPath = (String) msg.obj;
+					String suggested = msg.getData().getString("suggested");
+					SettingsDocumentKind.Kind kind = classifyImport(importPath);
+					if (kind == SettingsDocumentKind.Kind.WORLD_SETTINGS) {
+						showWorldSettingsImport(importPath, suggested);
+						return;
+					}
+					if (kind != SettingsDocumentKind.Kind.LAUNCHER_LIST) {
+						Toast.makeText(Launcher.this, "Import failed: invalid launcher list XML.", Toast.LENGTH_LONG).show();
+						return;
+					}
 					try {
-						LauncherSAXParser parser = new LauncherSAXParser((String)msg.obj,Launcher.this);
-						launcher_settings = parser.load();
-						if (launcher_settings == null) {
+						LauncherSAXParser parser = new LauncherSAXParser(importPath, Launcher.this, true);
+						LauncherSettings loaded = parser.load();
+						if (loaded == null) {
+							// A failed parse must not replace the list already on screen.
 							Toast.makeText(Launcher.this, "Import failed: invalid launcher list XML.", Toast.LENGTH_LONG).show();
 							return;
 						}
-						launcherSaveEnabled = true;
+						if (loaded.getList() == null || loaded.getList().isEmpty()) {
+							Toast.makeText(Launcher.this, "This file has no servers.", Toast.LENGTH_LONG).show();
+							return;
+						}
+						promptServerListImport(loaded);
+						return;
 					} catch (RuntimeException e) {
 						AlertDialog.Builder error = new AlertDialog.Builder(Launcher.this);
 						error.setTitle("Error loading XML");
@@ -266,19 +296,6 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 						errordialog.show();
 						return;
 					}
-					//update this list to the new version.
-					PackageManager m = Launcher.this.getPackageManager();
-					String versionString = null;
-					try {
-						versionString = m.getPackageInfo(Launcher.this.getApplicationInfo().packageName, PackageManager.GET_CONFIGURATIONS).versionName;
-					} catch (NameNotFoundException e) {
-						//can't execute on our package aye?
-						throw new RuntimeException(e);
-					}
-					launcher_settings.setCurrentVersion(versionString);
-					buildList();
-					saveXML();
-					break;
 				case MESSAGE_EXPORT:
 
 					break;
@@ -1082,7 +1099,11 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 		}
 	};
 	
-	public void ready(MudConnection newData) {
+	public boolean ready(MudConnection newData) {
+		importedSettingsFile = null;
+		if (!storeImportedSettings(newData)) {
+			return false;
+		}
 		//promote this one to the head of the class.
 		Time t = new Time();
 		t.set(System.currentTimeMillis());
@@ -1091,6 +1112,12 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 		launcherSaveEnabled = true;
 		buildList();
 		saveXML();
+		if (importedSettingsFile != null) {
+			pendingWorldSettingsPath = null;
+			Toast.makeText(this, "Settings saved as " + importedSettingsFile, Toast.LENGTH_LONG).show();
+			importedSettingsFile = null;
+		}
+		return true;
 	}
 
     /*public void ready(String displayname,String host,String port) {
@@ -1219,7 +1246,7 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 
 		if (xmlfiles.isEmpty()) {
 			Toast.makeText(this,
-					"No server-list .xml files in:\n" + btermdir.getAbsolutePath(),
+					"No .xml files in:\n" + btermdir.getAbsolutePath(),
 					Toast.LENGTH_LONG).show();
 			return;
 		}
@@ -1234,10 +1261,10 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 		}
 
 		AlertDialog.Builder builder = new AlertDialog.Builder(this);
-		builder.setTitle("Select server list");
+		builder.setTitle("Select XML file");
 		builder.setItems(names, new DialogInterface.OnClickListener() {
 			public void onClick(DialogInterface dialog, int which) {
-				actionHandler.sendMessage(actionHandler.obtainMessage(MESSAGE_IMPORT, entries[which]));
+				queueXmlImport(entries[which], names[which]);
 				dialog.dismiss();
 			}
 		});
@@ -1660,7 +1687,7 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 			closeQuietly(out);
 			closeQuietly(in);
 		}
-		actionHandler.sendMessage(actionHandler.obtainMessage(MESSAGE_IMPORT, temp.getAbsolutePath()));
+		queueXmlImport(temp.getAbsolutePath(), displayNameOf(uri));
 	}
 
 	private void exportServerListToUri(Uri uri) throws IOException {
@@ -1677,6 +1704,345 @@ public class Launcher extends AppCompatActivity implements ReadyListener,Activit
 			closeQuietly(out);
 		}
 		Toast.makeText(this, "Server list exported.", Toast.LENGTH_LONG).show();
+	}
+
+	private void queueXmlImport(String path, String suggestedName) {
+		Message message = actionHandler.obtainMessage(MESSAGE_IMPORT, path);
+		if (suggestedName != null) {
+			message.getData().putString("suggested", suggestedName);
+		}
+		actionHandler.sendMessage(message);
+	}
+
+	/** @return the display name a content provider reports, or null. */
+	private String displayNameOf(Uri uri) {
+		Cursor cursor = null;
+		try {
+			cursor = getContentResolver().query(uri,
+					new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null);
+			if (cursor != null && cursor.moveToFirst()) {
+				int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+				if (index >= 0) {
+					return cursor.getString(index);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// The bytes are already copied. The dialog still opens.
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
+		return null;
+	}
+
+	private void promptServerListImport(final LauncherSettings loaded) {
+		int count = 0;
+		if (loaded.getList() != null) {
+			for (MudConnection row : loaded.getList().values()) {
+				if (row != null && !BuiltinTutorial.isTutorialEntry(row)) {
+					count++;
+				}
+			}
+		}
+		final int servers = count;
+		AlertDialog.Builder builder = new AlertDialog.Builder(this);
+		builder.setTitle("Import server list");
+		builder.setMessage(servers == 0
+				? "This file has only Starter Tutorial."
+				: "This file has " + servers + (servers == 1 ? " server." : " servers."));
+		builder.setPositiveButton("Add to existing", new DialogInterface.OnClickListener() {
+			public void onClick(DialogInterface dialog, int which) {
+				showAddServers(loaded);
+			}
+		});
+		builder.setNeutralButton("Replace the list", new DialogInterface.OnClickListener() {
+			public void onClick(DialogInterface dialog, int which) {
+				confirmReplaceServerList(loaded);
+			}
+		});
+		builder.setNegativeButton("Cancel", null);
+		builder.show();
+	}
+
+	private void showAddServers(final LauncherSettings loaded) {
+		LinearLayout column = new LinearLayout(this);
+		column.setOrientation(LinearLayout.VERTICAL);
+		int pad = (int) (12 * getResources().getDisplayMetrics().density);
+		column.setPadding(pad, pad / 2, pad, pad / 2);
+
+		TextView note = new TextView(this);
+		note.setText("Tick the servers to add. A name already on the list is added as Name (2), then (3). A number is skipped when it would open another world's settings.");
+		column.addView(note);
+
+		final ArrayList<CheckBox> boxes = new ArrayList<CheckBox>();
+		for (MudConnection row : ImportedServerNames.byName(loaded.getList().values())) {
+			if (BuiltinTutorial.isTutorialEntry(row)) {
+				continue;
+			}
+			CheckBox box = new CheckBox(this);
+			box.setText(serverCheckboxLabel(row));
+			box.setChecked(true);
+			box.setTag(row);
+			boxes.add(box);
+			column.addView(box);
+		}
+		if (boxes.isEmpty()) {
+			Toast.makeText(this, "Nothing to add besides Starter Tutorial.", Toast.LENGTH_LONG).show();
+			return;
+		}
+
+		ScrollView scroll = new ScrollView(this);
+		scroll.addView(column);
+		int cap = (int) (getResources().getDisplayMetrics().heightPixels * 0.5f);
+		scroll.setLayoutParams(new ViewGroup.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, cap));
+
+		AlertDialog.Builder builder = new AlertDialog.Builder(this);
+		builder.setTitle("Add servers");
+		builder.setView(scroll);
+		builder.setPositiveButton("Add", null);
+		builder.setNegativeButton("Cancel", null);
+		final AlertDialog dialog = builder.create();
+		dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+			public void onShow(DialogInterface shown) {
+				dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+					public void onClick(View v) {
+						ArrayList<MudConnection> selected = new ArrayList<MudConnection>();
+						for (CheckBox box : boxes) {
+							if (box.isChecked() && box.getTag() instanceof MudConnection) {
+								selected.add((MudConnection) box.getTag());
+							}
+						}
+						if (selected.isEmpty()) {
+							Toast.makeText(Launcher.this, "Select at least one server.", Toast.LENGTH_LONG).show();
+							return;
+						}
+						dialog.dismiss();
+						addImportedServers(selected);
+					}
+				});
+			}
+		});
+		dialog.show();
+	}
+
+	private void confirmReplaceServerList(final LauncherSettings loaded) {
+		final EditText typed = new EditText(this);
+		typed.setSingleLine(true);
+		typed.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+		typed.setHint("YES");
+		int pad = (int) (16 * getResources().getDisplayMetrics().density);
+		LinearLayout wrap = new LinearLayout(this);
+		wrap.setPadding(pad, 0, pad, 0);
+		wrap.addView(typed, new LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+		AlertDialog.Builder builder = new AlertDialog.Builder(this);
+		builder.setTitle("Replace the server list");
+		builder.setMessage("This deletes the servers on this phone and replaces them with the imported list. Starter Tutorial stays. Type YES to continue.");
+		builder.setView(wrap);
+		builder.setPositiveButton("Replace", null);
+		builder.setNegativeButton("Cancel", null);
+		final AlertDialog dialog = builder.create();
+		dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+			public void onShow(DialogInterface shown) {
+				dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+					public void onClick(View v) {
+						String text = typed.getText() == null ? "" : typed.getText().toString().trim();
+						if (!"YES".equals(text)) {
+							Toast.makeText(Launcher.this, "Type YES to continue.", Toast.LENGTH_LONG).show();
+							return;
+						}
+						dialog.dismiss();
+						replaceWithImportedList(loaded);
+					}
+				});
+			}
+		});
+		dialog.show();
+	}
+
+	private static String serverCheckboxLabel(MudConnection row) {
+		String name = row.getDisplayName() == null || row.getDisplayName().length() == 0
+				? "Mud" : row.getDisplayName();
+		String host = row.getHostName() == null ? "" : row.getHostName();
+		String port = row.getPortString() == null ? "" : row.getPortString();
+		return name + "  " + host + ":" + port;
+	}
+
+	private void addImportedServers(List<MudConnection> selected) {
+		if (launcher_settings == null || launcher_settings.getList() == null) {
+			Toast.makeText(this, "The server list is not loaded.", Toast.LENGTH_LONG).show();
+			return;
+		}
+		ArrayList<String> desired = new ArrayList<String>();
+		ArrayList<MudConnection> rows = new ArrayList<MudConnection>();
+		for (MudConnection row : selected) {
+			if (row == null || BuiltinTutorial.isTutorialEntry(row)) {
+				continue;
+			}
+			rows.add(row);
+			desired.add(row.getDisplayName());
+		}
+		if (rows.isEmpty()) {
+			Toast.makeText(this, "Nothing to add besides Starter Tutorial.", Toast.LENGTH_LONG).show();
+			return;
+		}
+		List<String> names = ImportedServerNames.assign(
+				launcher_settings.getList().keySet(), desired, false);
+		for (int i = 0; i < rows.size(); i++) {
+			MudConnection copy = rows.get(i).copy();
+			String name = names.get(i);
+			copy.setDisplayName(name);
+			launcher_settings.getList().put(name, copy);
+		}
+		commitLauncherList();
+		int added = rows.size();
+		Toast.makeText(this, "Added " + added + (added == 1 ? " server." : " servers."),
+				Toast.LENGTH_LONG).show();
+	}
+
+	private void replaceWithImportedList(LauncherSettings loaded) {
+		ArrayList<MudConnection> rows = new ArrayList<MudConnection>();
+		ArrayList<String> desired = new ArrayList<String>();
+		for (MudConnection row : ImportedServerNames.byName(loaded.getList().values())) {
+			if (BuiltinTutorial.isTutorialEntry(row)) {
+				continue;
+			}
+			rows.add(row);
+			desired.add(row.getDisplayName());
+		}
+		java.util.Collection<String> existing = launcher_settings == null || launcher_settings.getList() == null
+				? new ArrayList<String>() : launcher_settings.getList().keySet();
+		List<String> names = ImportedServerNames.assign(existing, desired, true);
+		HashMap<String, MudConnection> next = new HashMap<String, MudConnection>();
+		for (int i = 0; i < rows.size(); i++) {
+			MudConnection copy = rows.get(i).copy();
+			String name = names.get(i);
+			copy.setDisplayName(name);
+			next.put(name, copy);
+		}
+		if (launcher_settings == null) {
+			launcher_settings = new LauncherSettings();
+		}
+		launcher_settings.setList(next);
+		commitLauncherList();
+		Toast.makeText(this, "Server list replaced.", Toast.LENGTH_LONG).show();
+	}
+
+	private void commitLauncherList() {
+		PackageManager manager = getPackageManager();
+		String versionString;
+		try {
+			versionString = manager.getPackageInfo(getApplicationInfo().packageName,
+					PackageManager.GET_CONFIGURATIONS).versionName;
+		} catch (NameNotFoundException e) {
+			throw new RuntimeException(e);
+		}
+		launcher_settings.setCurrentVersion(versionString);
+		BuiltinTutorial.ensureIn(launcher_settings);
+		launcherSaveEnabled = true;
+		buildList();
+		saveXML();
+	}
+
+	private SettingsDocumentKind.Kind classifyImport(String path) {
+		InputStreamReader reader = null;
+		try {
+			reader = new InputStreamReader(new FileInputStream(path), "UTF-8");
+			return SettingsDocumentKind.classify(reader);
+		} catch (IOException e) {
+			return SettingsDocumentKind.Kind.UNKNOWN;
+		} finally {
+			closeQuietly(reader);
+		}
+	}
+
+	private void showWorldSettingsImport(String path, String suggested) {
+		String source = suggested;
+		if (source == null && !"import_server_list.xml".equals(new File(path).getName())) {
+			source = new File(path).getName();
+		}
+		pendingWorldSettingsPath = path;
+		NewConnectionDialog diag = new NewConnectionDialog(this, this);
+		diag.setHeading("Import settings");
+		diag.setInitialDisplay(SettingsFileNames.suggestDisplayName(source));
+		final String token = path;
+		diag.setOnDismissListener(new DialogInterface.OnDismissListener() {
+			public void onDismiss(DialogInterface dialog) {
+				if (token.equals(pendingWorldSettingsPath)) {
+					pendingWorldSettingsPath = null;
+				}
+			}
+		});
+		Toast.makeText(this,
+				"This file has no host. Type the host and port. Buttons and triggers are kept.",
+				Toast.LENGTH_LONG).show();
+		diag.show();
+	}
+
+	/** Copy a picked world file into the name {@link SettingsFileNames} will load. */
+	private boolean storeImportedSettings(MudConnection newData) {
+		String pending = pendingWorldSettingsPath;
+		if (pending == null) {
+			return true;
+		}
+		String display = newData.getDisplayName();
+		String fileName = SettingsFileNames.xmlFileName(display);
+		if (".xml".equals(fileName)) {
+			Toast.makeText(this,
+					"That name needs a Latin letter, a digit, or an underscore. The settings file is named from those.",
+					Toast.LENGTH_LONG).show();
+			return false;
+		}
+		if (SettingsFileNames.isLauncherList(fileName)) {
+			Toast.makeText(this, "That name is the server list. Pick a different name.",
+					Toast.LENGTH_LONG).show();
+			return false;
+		}
+		HashMap<String, MudConnection> list = launcher_settings.getList();
+		if (list.containsKey(display)) {
+			Toast.makeText(this, "A world with that name is already in the list.", Toast.LENGTH_LONG).show();
+			return false;
+		}
+		for (MudConnection existing : list.values()) {
+			if (existing == null) {
+				continue;
+			}
+			String existingName = existing.getDisplayName();
+			if (existingName != null
+					&& fileName.equals(SettingsFileNames.xmlFileName(existingName))) {
+				Toast.makeText(this,
+						"That name would replace another world's settings. Pick a different name.",
+						Toast.LENGTH_LONG).show();
+				return false;
+			}
+		}
+		try {
+			AtomicFiles.writeInternal(this, fileName, readWholeFile(new File(pending)), true);
+		} catch (IOException e) {
+			Toast.makeText(this, "Could not save that settings file.", Toast.LENGTH_LONG).show();
+			return false;
+		}
+		importedSettingsFile = fileName;
+		return true;
+	}
+
+	private static byte[] readWholeFile(File file) throws IOException {
+		FileInputStream in = null;
+		try {
+			in = new FileInputStream(file);
+			ByteArrayOutputStream buf = new ByteArrayOutputStream();
+			byte[] tmp = new byte[4096];
+			int n;
+			while ((n = in.read(tmp)) != -1) {
+				buf.write(tmp, 0, n);
+			}
+			return buf.toByteArray();
+		} finally {
+			closeQuietly(in);
+		}
 	}
 
 	/** Close and move on: a failure here cannot change what was already written. */

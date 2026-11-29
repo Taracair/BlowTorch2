@@ -8,7 +8,7 @@ import com.resurrection.blowtorch2.lib.window.LightPaper;
  * Light paper in the game window: {@code .light}, {@code .light on|off|toggle},
  * {@code .light 1–5} / {@code .light shade N}.
  *
- * <p>Same preference as Options → Window → Light theme? and Light paper shade.
+ * <p>Same preference as Options → Window → Light theme and Light paper shade.
  */
 public class LightCommand extends SpecialCommand {
 
@@ -30,7 +30,7 @@ public class LightCommand extends SpecialCommand {
 					+ "Light theme is " + (on ? "on" : "off")
 					+ ", shade " + shade + " (" + shadeLabel(shade) + ").\n"
 					+ usage()
-					+ "Also: Options → Window → Light theme?\n");
+					+ "Also: Options → Window → Light theme\n");
 			return null;
 		}
 

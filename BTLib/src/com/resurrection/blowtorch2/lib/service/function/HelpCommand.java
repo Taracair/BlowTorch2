@@ -413,7 +413,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "  .jumpsend               — say whether a send jumps to the live edge\n"
 					+ "  .jumpsend on|off|toggle\n"
 					+ "On by default. Incoming text near the live edge still snaps there.\n"
-					+ "Also: Options → Window → Layout → Jump to the live edge when you send?\n";
+					+ "Also: Options → Window → Layout → Jump to the live edge when you send\n";
 		}
 		if (filter.equals("dimrepeat")) {
 			return "\n"
@@ -431,7 +431,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "  .light              — on/off and shade 1–5\n"
 					+ "  .light on|off|toggle\n"
 					+ "  .light 1–5 | shade N  — 1 grey … 5 near-white; 2 is the original\n"
-					+ "Also: Options → Window → Text → Light theme? / Light paper shade (1–5)\n"
+					+ "Also: Options → Window → Text → Light theme / Light paper shade (1–5)\n"
 					+ "Game canvas only. Launcher, Options, mapper, chat and ⋮ stay dark.\n"
 					+ "Ink darkens as the paper lightens. Extra-text follows.\n";
 		}
@@ -527,7 +527,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "The hyphen is drawn. Send, copy and suggestions keep the whole word.\n"
 					+ "A word that fits on the next line still breaks if a piece fits here.\n"
 					+ "Needs .wrap on. A password line does not break. Off by default.\n"
-					+ "Options → Typing → Hyphenate long words?\n";
+					+ "Options → Typing → Hyphenate long words\n";
 		}
 		if (filter.equals("togglefullscreen")) {
 			return "\n"
@@ -566,7 +566,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "  .editrows          — say whether landscape uses two rows\n"
 					+ "  .editrows on|off|toggle\n"
 					+ "Off by default. Portrait stays one full-width row.\n"
-					+ "Also: Options → Window → Input bar → Edit strip: two rows in landscape?\n";
+					+ "Also: Options → Window → Input bar → Edit strip: two rows in landscape\n";
 		}
 		if (filter.equals("editbutton")) {
 			return "\n"
@@ -1163,7 +1163,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "  .search logs 0 goblin     — window plus every saved file for this world\n"
 					+ "  .search 'logs'            — find the word logs in the window\n"
 					+ "  .search 14:32 | 18 Aug  — when Scroll dates is on\n"
-					+ "Logs live in the folder Options → Connection → Session Log Directory\n"
+					+ "Logs live in the folder Options → Connection → Session log directory\n"
 					+ "(blank = /BlowTorch/session_logs/) as {world}_{yyyy-MM-dd}.txt\n"
 					+ "(one file per world per local day; older _date_time files still list).\n"
 					+ "⋮ → Session logs: pick dates and tap Load (large folders can take a while).\n"

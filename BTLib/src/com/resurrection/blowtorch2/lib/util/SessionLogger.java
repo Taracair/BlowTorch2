@@ -714,7 +714,7 @@ public final class SessionLogger {
 			BlowTorchLogger.logError(context, TAG,
 					"Cannot create session log directory: "
 							+ (dir != null ? dir.getAbsolutePath() : "(null)")
-							+ " — grant All files access (Options → Manage Storage Access)");
+							+ " — grant All files access (Options → Manage storage access)");
 			return;
 		}
 		resolvedDirLabel = dir.getAbsolutePath();

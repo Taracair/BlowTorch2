@@ -1069,7 +1069,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 					synchronized (mHttpGate) {
 						if (!mHttpClosed && http.plugin != null && http.outcome != null) {
 							http.plugin.deliverHttp(http.function, http.id, http.outcome.ok,
-									http.outcome.status, http.outcome.body, http.outcome.err);
+									http.outcome.status, http.outcome.body, http.outcome.err,
+									http.outcome.headers);
 						}
 					}
 				}
@@ -8881,6 +8882,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		}
 		
 		mPlugins.remove(p);
+		p.cancelScheduledCallbacks();
 		saveMainSettings();
 		reloadSettings();
 	}
@@ -9114,12 +9116,31 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 	 * this connection is already shutting down.
 	 */
 	public Integer startHttpRequest(Plugin plugin, String method, String url, byte[] body,
-			String function) {
-		return mHttp.start(this, plugin, method, url, body, function);
+			java.util.Map<String, String> headers, boolean followRedirects, String function) {
+		return mHttp.start(this, plugin, method, url, body, headers, followRedirects, function);
 	}
 
 	boolean httpClosed() {
 		return mHttpClosed;
+	}
+
+	/**
+	 * Run {@code work} on this connection's looper, the thread that owns every
+	 * plugin LuaState. Binder threads must not enter plugin Lua themselves.
+	 * False, and nothing runs, once {@link #shutdown()} has started.
+	 */
+	boolean postToLooper(final Runnable work) {
+		Handler handler = mHandler;
+		if (handler == null || mHttpClosed) {
+			return false;
+		}
+		return handler.post(new Runnable() {
+			public void run() {
+				if (!mHttpClosed) {
+					work.run();
+				}
+			}
+		});
 	}
 
 	private void applySetVariableMessage(Object obj) {

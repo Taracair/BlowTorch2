@@ -250,6 +250,8 @@ public class Plugin implements SettingsChangedListener {
 		newTimer.register("NewTimer");
 		HttpRequestFunction http = new HttpRequestFunction(L, this);
 		http.register("HttpRequest");
+		new ScheduleCallbackFunction(L, this).register("ScheduleCallback");
+		new CancelCallbackFunction(L, this).register("CancelCallback");
 		L.pushJavaObject(settings.getTriggers());
 		L.setGlobal("triggers");
 		
@@ -619,9 +621,50 @@ Note("Example text!")
 	
 
 	public void shutdown() {
-		// TODO Auto-generated method stub
+		cancelScheduledCallbacks();
 		//L.close();
 		L = null;
+	}
+
+	/** {@code ScheduleCallback}: what = the script's id, obj = the function name. */
+	private Handler mScheduledCallbacks;
+
+	/** False when this plugin has no connection looper to run on. */
+	boolean scheduleCallback(int id, String function, long delayMillis) {
+		if (mHandler == null) {
+			return false;
+		}
+		if (mScheduledCallbacks == null) {
+			mScheduledCallbacks = new Handler(mHandler.getLooper()) {
+				public void handleMessage(Message msg) {
+					// Same rule as timers: a disabled plugin's callback is dropped.
+					if (L == null || !isEnabled() || !(msg.obj instanceof String)) {
+						return;
+					}
+					execute((String) msg.obj, Integer.toString(msg.what));
+				}
+			};
+		}
+		return mScheduledCallbacks.sendMessageDelayed(
+				mScheduledCallbacks.obtainMessage(id, function), clampDelay(delayMillis));
+	}
+
+	/** uptime + Long.MAX_VALUE overflows and fires at once; cap at 30 days. */
+	static long clampDelay(long delayMillis) {
+		return Math.min(Math.max(0L, delayMillis), 30L * 24 * 60 * 60 * 1000);
+	}
+
+	void cancelScheduledCallback(int id) {
+		if (mScheduledCallbacks != null) {
+			mScheduledCallbacks.removeMessages(id);
+		}
+	}
+
+	/** Every pending ScheduleCallback, so none fires into a dropped plugin. */
+	public void cancelScheduledCallbacks() {
+		if (mScheduledCallbacks != null) {
+			mScheduledCallbacks.removeCallbacksAndMessages(null);
+		}
 	}
 
 	public String getName() {
@@ -672,7 +715,12 @@ Note("Example text!")
 			L.pushString(str);
 			int ret = L.pcall(1, 1, -3);
 			if(ret != 0) {
-				displayLuaError("PluginXCallS Error:" + L.getLuaObject(-1).getString());
+				// A non-string error object (error({...}), error()) reads back as null.
+				String message = L.type(-1) == LuaState.LUA_TSTRING.intValue()
+						? L.toString(-1)
+						: "(error object is " + L.typeName(L.type(-1)) + ", not a string)";
+				displayLuaError("PluginXCallS Error in " + getName() + "." + function + ": "
+						+ message);
 			}
 			// See execute(): the error branch leaked the error object and the
 			// traceback function.
@@ -725,7 +773,7 @@ Note("Example text!")
 	 * with the error object.
 	 */
 	public void deliverHttp(String function, int id, boolean ok, int status, byte[] body,
-			String err) {
+			String err, Map<String, String> headers) {
 		LuaState state = getLuaState();
 		if (state == null || function == null) {
 			return;
@@ -751,7 +799,15 @@ Note("Example text!")
 			} else {
 				state.pushString(err);
 			}
-			int ret = state.pcall(5, 1, traceback);
+			state.newTable();
+			if (headers != null) {
+				for (Map.Entry<String, String> h : headers.entrySet()) {
+					state.pushString(h.getKey());
+					state.pushString(h.getValue());
+					state.setTable(-3);
+				}
+			}
+			int ret = state.pcall(6, 1, traceback);
 			if (ret != 0) {
 				displayLuaError("HttpRequest callback " + function + " in " + getName()
 						+ ": " + state.getLuaObject(-1).getString());

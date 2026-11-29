@@ -56,7 +56,7 @@ public class BellCommand extends SpecialCommand {
 				c.sendDataToWindow("\n" + Colorizer.getBrightCyanColor()
 						+ "The bell rang, but nothing is set to answer it."
 						+ Colorizer.getWhiteColor()
-						+ "\nTurn on Vibrate, Generate Notification or Display Bell in"
+						+ "\nTurn on Vibrate, Generate notification or Display bell in"
 						+ " Options → Sound.\nOnly Vibrate is on by default, and a"
 						+ " phone in silent mode, Do Not Disturb, or some OS"
 						+ " profiles will not buzz.\n");

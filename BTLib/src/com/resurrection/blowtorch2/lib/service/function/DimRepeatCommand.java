@@ -9,7 +9,7 @@ import com.resurrection.blowtorch2.lib.window.RepeatedLineDimmer;
  * {@code .dimrepeat on|off}, {@code .dimrepeat lines N},
  * {@code .dimrepeat strength N}.
  *
- * <p>Same preferences as Options → Window → Dim repeated lines? / Remember how
+ * <p>Same preferences as Options → Window → Dim repeated lines / Remember how
  * many lines? / Dim strength (%). Window options, not connection options — see
  * {@link Connection#updateMainWindowBooleanOption}.
  */
@@ -37,7 +37,7 @@ public class DimRepeatCommand extends SpecialCommand {
 			c.sendDataToWindow("\n" + Colorizer.getWhiteColor()
 					+ statusLine(on, lines, strength) + "\n"
 					+ usage()
-					+ "Also: Options → Window → Dim repeated lines?\n");
+					+ "Also: Options → Window → Dim repeated lines\n");
 			return null;
 		}
 

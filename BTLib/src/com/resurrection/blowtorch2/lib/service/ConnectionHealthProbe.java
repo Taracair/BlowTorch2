@@ -290,14 +290,14 @@ public final class ConnectionHealthProbe {
 			s.append("  up ").append(fmtMs(live.connectedForMs));
 		}
 		s.append('\n');
-		s.append("Keep CPU Awake?: ").append(yn(live.keepCpuAwake))
+		s.append("Keep CPU awake: ").append(yn(live.keepCpuAwake))
 				.append("  lock wanted: ").append(yn(live.needsCpuKeepalive)).append('\n');
-		s.append("Keep Wifi Alive?: ").append(yn(live.keepWifiAlive)).append('\n');
-		s.append("Auto Reconnect?: ").append(yn(live.autoReconnect))
+		s.append("Keep wifi alive: ").append(yn(live.keepWifiAlive)).append('\n');
+		s.append("Auto reconnect: ").append(yn(live.autoReconnect))
 				.append("  tries ").append(live.reconnectAttempt).append('/')
 				.append(live.reconnectLimit)
 				.append("  pending: ").append(yn(live.retryPending)).append('\n');
-		s.append("Persistent Connection?: ").append(yn(live.persistent)).append('\n');
+		s.append("Persistent connection: ").append(yn(live.persistent)).append('\n');
 		s.append("Worlds open: ").append(live.worldCount).append('\n');
 		s.append("Game window on screen: ").append(yn(live.windowShowing)).append('\n');
 		s.append("Bell vibrate: ").append(

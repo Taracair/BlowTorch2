@@ -80,7 +80,7 @@ final class MainWindowSettingsTransfer {
 	void doImportDialog(boolean external) {
 		final boolean hasExternal = external;
 		AlertDialog.Builder b = new AlertDialog.Builder(activity);
-		b.setTitle("Import Settings");
+		b.setTitle("Import settings");
 		CharSequence[] items = new CharSequence[] {
 				"Pick file…",
 				"Import from default directory"
@@ -265,7 +265,7 @@ final class MainWindowSettingsTransfer {
 		}
 
 		AlertDialog.Builder b = new AlertDialog.Builder(activity);
-		b.setTitle("Export Settings");
+		b.setTitle("Export settings");
 
 		LinearLayout layout = new LinearLayout(activity);
 		layout.setOrientation(LinearLayout.VERTICAL);
@@ -449,7 +449,7 @@ final class MainWindowSettingsTransfer {
 					+ "\n(settings, backups, launcher, session_logs, logs)";
 		} else if (granted) {
 			message = "All-files not granted — using app folder:\n" + rootDir.getAbsolutePath()
-					+ "\nTap Manage Storage Access and allow All files access for /BlowTorch/.";
+					+ "\nTap Manage storage access and allow All files access for /BlowTorch/.";
 		} else {
 			message = String.format(activity.getString(
 					com.resurrection.blowtorch2.lib.R.string.sd_perm_denies),

@@ -52,7 +52,7 @@ public class EditorHelpTest {
 						+ "Turning Repeat on clears the hold command.",
 				EditorHelp.HOLD_AND_REPEAT);
 		assertEquals(
-				"Show this key's line, including when Local Echo? is off. Off, the game still receives it.",
+				"Show this key's line, including when Local echo is off. Off, the game still receives it.",
 				EditorHelp.QUIET_CAPTION);
 		assertEquals("Follow a button", EditorHelp.PICKER_TITLE);
 		assertEquals("Follow a button that already exists on your screen", EditorHelp.USE_BUTTON);

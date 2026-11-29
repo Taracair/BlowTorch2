@@ -1252,7 +1252,7 @@ public class LogHistoryDialog extends Dialog {
 		box.setTextColor(color(R.color.chrome_title_text));
 		AlertDialog.Builder b = new AlertDialog.Builder(getContext());
 		b.setTitle("Look in folder");
-		b.setMessage("Where this dialog lists files. Does not change Options → Session Log Directory (that is where new logs are written). Blank uses the Options folder.");
+		b.setMessage("Where this dialog lists files. Does not change Options → Session log directory (that is where new logs are written). Blank uses the Options folder.");
 		b.setView(box);
 		b.setPositiveButton("Use this", new DialogInterface.OnClickListener() {
 			@Override

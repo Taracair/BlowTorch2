@@ -854,7 +854,7 @@ function makeUI(editorValues,numediting)
     ui.labelSizeLabel = fnew(TextView,context)
     ui.labelSizeLabel:setLayoutParams(fillparams)
     ui.labelSizeLabel:setGravity(GRAVITY_CENTER)
-    ui.labelSizeLabel:setText("Label Font Size")
+    ui.labelSizeLabel:setText("Label font size")
     ui.labelSizeLabel:setTextSize(textSizeSmall)
   end
   safeAddView(ui.labelSizeCaptionColumn, ui.labelSizeLabel)

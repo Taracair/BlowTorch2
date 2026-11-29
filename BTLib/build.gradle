@@ -27,7 +27,9 @@ android {
     }
 
     // Same dimension and names as :BT_Free. F-Droid builds `production`, which
-    // compiles the empty TimingTrace. The writer is src/btTest only.
+    // compiles the empty TimingTrace. The writer is flavors/btTest only.
+    // Flavor dirs sit outside src: nested under the main root, an incremental
+    // compile after a many-file change lost TimingTrace (measured 29.11).
     flavorDimensions += "edition"
     productFlavors {
         btTest {
@@ -54,7 +56,7 @@ android {
         main {
             manifest.srcFile 'AndroidManifest.xml'
             java.srcDirs = ['src']
-            java.exclude('**/androidTest/**', '**/test/**', 'btTest/**', 'production/**')
+            java.exclude('**/androidTest/**', '**/test/**')
             aidl.srcDirs = ['src']
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
@@ -66,8 +68,8 @@ android {
         test {
             java.srcDirs = ['src/test/java']
         }
-        btTest.java.srcDirs = ['src/btTest/java']
-        production.java.srcDirs = ['src/production/java']
+        btTest.java.srcDirs = ['flavors/btTest/java']
+        production.java.srcDirs = ['flavors/production/java']
     }
 
     lint {

@@ -58,7 +58,7 @@ public class HyphenCommand extends SpecialCommand {
 		c.updateBooleanSetting(KEY_ENABLED, want);
 		String extra = "";
 		if (want && !growOn(c)) {
-			extra = " Grow Input Bar is off, so nothing breaks until .wrap on.";
+			extra = " Grow input bar is off, so nothing breaks until .wrap on.";
 		}
 		c.sendDataToWindow("\n" + Colorizer.getWhiteColor()
 				+ "Input hyphenation " + (want ? "on" : "off") + "." + extra + "\n");
@@ -104,7 +104,7 @@ public class HyphenCommand extends SpecialCommand {
 		boolean dense = ((Boolean) full.getValue()).booleanValue();
 		String idle = "";
 		if (on && !growOn(c)) {
-			idle = "Grow Input Bar is off, so nothing breaks until .wrap on.\n";
+			idle = "Grow input bar is off, so nothing breaks until .wrap on.\n";
 		}
 		return "Input hyphenation (.hyphen) is " + (on ? "on" : "off") + ".\n"
 				+ "Language: " + InputHyphenation.languageName(which)
@@ -112,7 +112,7 @@ public class HyphenCommand extends SpecialCommand {
 				+ idle
 				+ "Usage: .hyphen on|off · .hyphen lang en|phone · .hyphen full on|off\n"
 				+ "The hyphen is drawn, not sent. A password line does not break.\n"
-				+ "Also: Options → Typing → Hyphenate long words?\n";
+				+ "Also: Options → Typing → Hyphenate long words\n";
 	}
 
 	private static String usage() {
@@ -120,8 +120,8 @@ public class HyphenCommand extends SpecialCommand {
 				+ ".hyphen lang en|phone\n"
 				+ ".hyphen full on|off\n"
 				+ "Draws a hyphen when a long word does not fit the space left on the line. The game receives the whole word.\n"
-				+ "Needs Grow Input Bar (.wrap). Off by default.\n"
-				+ "Also: Options → Typing → Hyphenate long words?";
+				+ "Needs Grow input bar (.wrap). Off by default.\n"
+				+ "Also: Options → Typing → Hyphenate long words";
 	}
 
 	private static boolean enabledOn(BooleanOption enabled) {

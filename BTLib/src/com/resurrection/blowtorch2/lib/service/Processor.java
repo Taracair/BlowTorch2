@@ -66,7 +66,7 @@ public class Processor {
 	/** List of GMCP Triggers. */
 	private HashMap<String, ArrayList<GMCPWatcher>> mGMCPTriggers = new HashMap<String, ArrayList<GMCPWatcher>>();
 	/** GMCP Hello string (version filled from package versionName). */
-	private String mGMCPHello = "core.hello {\"client\": \"BlowTorch\",\"version\": \"2.5.1\"}";
+	private String mGMCPHello = "core.hello {\"client\": \"BlowTorch\",\"version\": \"2.5.2\"}";
 	/** Tracker for weather or not the use GMCP. */
 	private Boolean mUseGMCP = false;
 	/**
@@ -86,7 +86,7 @@ public class Processor {
 	private final MudProtocolData mMudProtocols = new MudProtocolData();
 	/** MXP 1.0 stream filter (option 91). */
 	private final MxpEngine mMxp = new MxpEngine();
-	/** Logcat handshake notes when Options → Log MXP? is on. */
+	/** Logcat handshake notes when Options → Log MXP is on. */
 	private boolean mLogMxp;
 	/** Profile display name for Char.Login credential lookup. */
 	private String mDisplayName = "";
@@ -120,7 +120,7 @@ public class Processor {
 	}
 
 	private String packageVersion() {
-		String ver = "2.5.1";
+		String ver = "2.5.2";
 		if (mContext != null) {
 			try {
 				ver = mContext.getPackageManager()
@@ -129,14 +129,14 @@ public class Processor {
 			}
 		}
 		if (ver == null || ver.length() == 0) {
-			ver = "2.5.1";
+			ver = "2.5.2";
 		}
 		return ver;
 	}
 
 	/** Refresh Core.Hello version from the installed APK versionName. */
 	private void rebuildGmcpHello() {
-		String ver = "2.5.1";
+		String ver = "2.5.2";
 		if (mContext != null) {
 			try {
 				ver = mContext.getPackageManager()
@@ -145,7 +145,7 @@ public class Processor {
 			}
 		}
 		if (ver == null || ver.length() == 0) {
-			ver = "2.5.1";
+			ver = "2.5.2";
 		}
 		mGMCPHello = "core.hello {\"client\": \"BlowTorch\",\"version\": \"" + ver + "\"}";
 	}
@@ -1031,7 +1031,7 @@ public class Processor {
 	 * <p>One aggregated line, not one per module: this server offers fifteen and
 	 * six of them are new, and six separate notices on connect would be a wall
 	 * rather than a hint. Same option as the per-packet suggestion
-	 * ("Suggest modules when seen?"), and it never enables anything.
+	 * ("Suggest modules when seen"), and it never enables anything.
 	 */
 	private void suggestUnaskedModules() {
 		if (!mSuggestGmcpModules || mReportTo == null) {

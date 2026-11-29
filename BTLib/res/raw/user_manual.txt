@@ -102,7 +102,7 @@ in the input bar is a short list of every `.command`, printed into the
 game window — not this manual. From the launcher, **Help** is also a
 button at the bottom and an item in that screen's ⋮ menu.
 
-**System Encoding** is Options → Connection → System Encoding. It is the
+**System encoding** is Options → Connection → System encoding. It is the
 character set that turns the server's bytes into letters, and it stays on
 UTF-8 unless those letters look wrong. Pick KOI8-R there when the world
 sends KOI-8.
@@ -125,6 +125,15 @@ Hide it from ⋮ if you do not want it. **New MUD** is how a live world gets
 onto the list. Deleting a row keeps it gone: the client does not scan app
 storage for leftover XML, and it does not pre-fill live games.
 
+**Import Server List** (⋮) takes an XML file. A server list asks whether to
+add the ticked servers to this list, or to replace this list. A name already
+here is added as Name (2), then (3). A number is skipped when it would open
+another world's settings. Replacing asks you to type YES. A world
+settings file does not replace the list: an old BlowTorch `<root>` export, or a
+`<blowtorch>` profile, asks for a display name, host, and port — the file
+has neither host nor port — and is stored as that world's buttons, triggers,
+and aliases.
+
 On the server list, long-press a world. The star is **Add to favorites** /
 **Remove from favorites** — starred worlds sit under Starter Tutorial on
 the list; the star does not launch anything. **Pin to home** asks Android
@@ -132,7 +141,7 @@ to put a shortcut on the home screen, labelled with that world's name.
 Tapping the shortcut opens that world and connects, even if the app was
 not running. Some home screens cannot pin; the app says so.
 
-The ⋮ menu on the server list shows whether **Manage Storage Access**,
+The ⋮ menu on the server list shows whether **Manage storage access**,
 **Notifications**, and **Unrestricted battery** are granted. **App Settings**
 opens the system page for this app; it is not itself a permission.
 
@@ -174,7 +183,7 @@ Compression (MCCP) works normally with TLS on: encryption sits underneath it.
 ## Dot commands
 
 Lines that start with a single `.` are handled by BlowTorch when
-**Options → Connection → Process System Commands?** is on (the default).
+**Options → Connection → Process system commands** is on (the default).
 Type `..` alone to toggle that processing on or off.
 Prefix a server command with `..` to send a leading `.` to the game without
 running a client command (e.g. `..look` sends `.look`).
@@ -190,7 +199,7 @@ Registrations live in `Connection` (built-ins) and Lua
 
 ## Several commands on one line (`;`)
 
-When **Options → Connection → Process Semicolons?** is on (the default), a
+When **Options → Connection → Process semicolons** is on (the default), a
 `;` splits what you send into several commands. You type `look;score` and
 the game receives `look`, then `score`, the same as two Enter presses.
 
@@ -201,7 +210,7 @@ command is written as `;;`:
     say hello;;world        sends say hello;world
     ;;                      sends one semicolon (a whole line)
 
-Turn **Process Semicolons?** off if this world uses `;` in its own
+Turn **Process semicolons** off if this world uses `;` in its own
 commands and you never want the split.
 
 ## Repeating a command (`#5 north`)
@@ -301,7 +310,7 @@ If a server takes echoing and never gives it back, `.echo on` unmasks the bar by
 hand (`.echo off` masks it again, `.echo` alone reports the state). The next
 change from the server wins over the command.
 
-This is separate from **Options → Connection → Local Echo?**, which decides whether
+This is separate from **Options → Connection → Local echo**, which decides whether
 your own commands are printed into the game window at all.
 
 ## Plugin commands (when loaded)
@@ -364,7 +373,7 @@ and flash the matching row. A checkbox or a number on the hit changes that optio
 - **ABOUT** — Crash report (Show log / Share log), About, Help (this
   manual)
 
-**Export Settings**, **Import Settings** and **Reset Settings** are **not** in
+**Export settings**, **Import settings** and **Reset settings** are **not** in
 this menu — they live under **Options → Files**, beside the storage
 settings they depend on. Storage access is there too.
 
@@ -378,11 +387,11 @@ Separate bars gives each its own. With several worlds open, the world you
 are in decides. A trigger set to **Spawn new?** stays on its own bar either
 way.
 
-**Persistent Connection?** (Options → Connection): only while **Auto
+**Persistent connection** (Options → Connection): only while **Auto
 Reconnect** is on. After brief network loss (VPN/Wi-Fi flaps), wait for
 connectivity before retrying, and treat a peer close as a flap. It does not
-retry when Auto Reconnect is off, and it does not raise the try count — the
-number in **Auto Reconnect Tries** is what is used. Cannot keep a dead TCP
+retry when Auto reconnect is off, and it does not raise the try count — the
+number in **Auto reconnect tries** is what is used. Cannot keep a dead TCP
 socket — the MUD session is re-established when the network returns.
 
 If you want the same MUD session through hours of Wi-Fi / mobile / travel, use
@@ -630,7 +639,7 @@ has its own bag, because `kill` means something different on each of them.
 Session vocabulary (names the game just printed) is forgotten when you
 connect, so one world's mob names are never offered in another. Pairings
 your own commands taught live in a `wordpairs-*.xml` sidecar next to the
-world's settings in app storage. **Export Settings** writes the world XML
+world's settings in app storage. **Export settings** writes the world XML
 only; **Backup All Settings** on the launcher zips every `.xml` there,
 including that sidecar.
 
@@ -872,7 +881,7 @@ rewritten (on-screen button commands are).
 
 ## Hyphenate long words in the input bar
 
-Off by default. With **Grow Input Bar** on (`.wrap on`), a word that does
+Off by default. With **Grow input bar** on (`.wrap on`), a word that does
 not fit the space left on the line breaks with a hyphen. The rest of that
 word continues underneath:
 
@@ -918,8 +927,8 @@ may break after it, and that hyphen is sent.
 .hyphen full on|off
 ```
 
-Also **Options → Typing → Hyphenate long words?**, **Hyphenation language**,
-and **Hyphenate more often?**.
+Also **Options → Typing → Hyphenate long words**, **Hyphenation language**,
+and **Hyphenate more often**.
 
 ## The input bar (`.keyboard` / `.kb`)
 
@@ -964,7 +973,7 @@ when you need a leading space or want two things run together on purpose.
 
 ### `.last` / `.Nlast`
 
-`.last` sends the newest command again. `.2last` sends the one before it, `.3last` the one before that. You sent `north`, then `look`, then `inventory`: `.last` sends `inventory`, `.2last` sends `look`, `.3last` sends `north`. `.last` is not sent to the world and is not kept in command history, so the next `.last` sends `inventory` again. N is 1 through Input History Size (10–100). If that command is not there, the window says so and nothing goes out. `2last` with no dot is a game line. The resent line is the one ↑ would put back, so an alias on it runs again.
+`.last` sends the newest command again. `.2last` sends the one before it, `.3last` the one before that. You sent `north`, then `look`, then `inventory`: `.last` sends `inventory`, `.2last` sends `look`, `.3last` sends `north`. `.last` is not sent to the world and is not kept in command history, so the next `.last` sends `inventory` again. N is 1 through Input history size (10–100). If that command is not there, the window says so and nothing goes out. `2last` with no dot is a game line. The resent line is the one ↑ would put back, so an alias on it runs again.
 
 `.last input` puts that command in the input bar and does not send it. `.2last input` is the one before it. One space, then `input`. The caret sits at the end, so the next keystroke adds to the line. `.lastinput` (no space) and `last input` (no dot) are game lines. If that command is not there, the window says so and the bar is left as it was.
 
@@ -972,7 +981,7 @@ With **Keep last command after send** on, `.last` leaves the resent line in the 
 
 Each world keeps its own list. `.switch` saves the list you were looking at and loads the one for the world you land on. Up and down, `.last`, `.last input`, `.lastlist`, and `.lastbar` all use that list.
 
-`.lastlist` opens a window of this world's recent commands, newest first. `.lastlist list` is the same window. `.lastlist float`, and `.lastfloat`, show the newest commands as chips over the game, the same shape as suggestion chips. A tap sends that command. Drag the grip to move the chips. A tap on the grip hides them, and so do `.lastlist float off` and `.lastfloat off`. `.lastlist float on` shows them. `.lastlist float toggle` flips them. `.lastfloat 5` shows the 5 newest and turns the chips on (1–100). `.lastfloat length 12` shows 12 characters of each (3–40). Until you set them, 8 chips and 20 characters, kept for this world. `.lastlist float 5` and `.lastlist float length 12` are the same. Dropped back near where they started, they follow the input bar again, on their own, whether or not suggestion chips are floating. The backing is as see-through as those suggestion chips (`.suggest opacity`). `.lastlist bar` turns on the recent-command bar (the same as `.lastbar on`) and puts the window and the float away. `.lastbar 5` is how many chips on that bar (1–100). `.lastbar length 12` is how many characters of each (3–40). `1` is what `.last` sends, `2` is what `.2last` sends. It shows only the commands kept (10–100, default 75). The window scrolls, resizes, and has a close button. The gear, and **Options → Panes → Extra text windows → Recent commands…**, set the same things: how see-through the frame is, how many commands to keep (Input History Size), the font size (10–32), a thin line between entries, **Don't wrap lines**, **Tappable**, **Minimal frame**, and **Keep opacity**. Don't wrap lines keeps each command on one line, so a narrow window cuts off the end. Tappable means a tap sends that line: the row lights up, and lifting sends it. Dragging up or down scrolls the list the same way as with Tappable off, and that drag does not send. A second finger outside the list cancels the tap. Minimal frame hides the title, the gear, and close. Keep opacity leaves the window fill at the opacity you set and only hides that chrome; without it the fill disappears too. Hold a row and tap the list with a second finger to bring the frame back. `.lastlist frame on` brings it back. `.lastlist frame off` hides it. Hold the list (when it is not tappable) or open **Recent commands…** for the rest of the options. Whether the window is open, and where you left it, is remembered for this world. Leave and come back, or kill the app and open that world again, and it is still there. Back does not close it. The close button does.  It is not an extra-text slot: game lines are not written into it.
+`.lastlist` opens a window of this world's recent commands, newest first. `.lastlist list` is the same window. `.lastlist float`, and `.lastfloat`, show the newest commands as chips over the game, the same shape as suggestion chips. A tap sends that command. Drag the grip to move the chips. A tap on the grip hides them, and so do `.lastlist float off` and `.lastfloat off`. `.lastlist float on` shows them. `.lastlist float toggle` flips them. `.lastfloat 5` shows the 5 newest and turns the chips on (1–100). `.lastfloat length 12` shows 12 characters of each (3–40). Until you set them, 8 chips and 20 characters, kept for this world. `.lastlist float 5` and `.lastlist float length 12` are the same. Dropped back near where they started, they follow the input bar again, on their own, whether or not suggestion chips are floating. The backing is as see-through as those suggestion chips (`.suggest opacity`). `.lastlist bar` turns on the recent-command bar (the same as `.lastbar on`) and puts the window and the float away. `.lastbar 5` is how many chips on that bar (1–100). `.lastbar length 12` is how many characters of each (3–40). `1` is what `.last` sends, `2` is what `.2last` sends. It shows only the commands kept (10–100, default 75). The window scrolls, resizes, and has a close button. The gear, and **Options → Panes → Extra text windows → Recent commands…**, set the same things: how see-through the frame is, how many commands to keep (Input history size), the font size (10–32), a thin line between entries, **Don't wrap lines**, **Tappable**, **Minimal frame**, and **Keep opacity**. Don't wrap lines keeps each command on one line, so a narrow window cuts off the end. Tappable means a tap sends that line: the row lights up, and lifting sends it. Dragging up or down scrolls the list the same way as with Tappable off, and that drag does not send. A second finger outside the list cancels the tap. Minimal frame hides the title, the gear, and close. Keep opacity leaves the window fill at the opacity you set and only hides that chrome; without it the fill disappears too. Hold a row and tap the list with a second finger to bring the frame back. `.lastlist frame on` brings it back. `.lastlist frame off` hides it. Hold the list (when it is not tappable) or open **Recent commands…** for the rest of the options. Whether the window is open, and where you left it, is remembered for this world. Leave and come back, or kill the app and open that world again, and it is still there. Back does not close it. The close button does.  It is not an extra-text slot: game lines are not written into it.
 
 `.lastbar` is a strip of those same commands, between the suggestion chips and the edit strip, above the input row. It is off until you turn it on. `.lastbar 5` shows the 5 newest and turns it on. `.lastbar 10` shows 10. The count is 1 through 100. If fewer commands are stored, you see what is there. `.lastbar off` hides the strip and remembers that. `.lastbar on` shows it again with the saved count (5 if you never set one). `.lastbar` with no argument prints the count, how many characters, the order, and whether it is on. It does not toggle.
 
@@ -982,7 +991,7 @@ Each world keeps its own list. `.switch` saves the list you were looking at and 
 
 Each world keeps its own on/off, count, length, and order. **Options → Typing → Recent command bar…** is the same controls.
 
-**Options → Window → Input bar → Show Edit button?** / **Show Send button?** (both on by default). Dot commands: `.editbutton on|off`, `.sendbutton on|off`, `.editpanel on|off` (tools strip). With Send hidden, use keyboard Send/Enter or `.kb flush`.
+**Options → Window → Input bar → Show Edit button** / **Show Send button** (both on by default). Dot commands: `.editbutton on|off`, `.sendbutton on|off`, `.editpanel on|off` (tools strip). With Send hidden, use keyboard Send/Enter or `.kb flush`.
 
 ### `.editbutton`
 
@@ -991,7 +1000,7 @@ Each world keeps its own on/off, count, length, and order. **Options → Typing 
 .editbutton on | off
 ```
 
-Shows or hides the **Edit** button (same as Options → Window → Input bar → Show Edit button?). No argument prints status.
+Shows or hides the **Edit** button (same as Options → Window → Input bar → Show Edit button). No argument prints status.
 
 ### `.editpanel`
 
@@ -1011,7 +1020,7 @@ Says whether the Edit tools strip above the input row is open. Same strip as the
 .sendbutton on | off
 ```
 
-Shows or hides the **Send** button (same as Options → Window → Input bar → Show Send button?). No argument prints status. When off, send with the keyboard Send/Enter key or `.kb flush`.
+Shows or hides the **Send** button (same as Options → Window → Input bar → Show Send button). No argument prints status. When off, send with the keyboard Send/Enter key or `.kb flush`.
 
 ## Hardware keyboard shortcuts
 
@@ -1023,7 +1032,7 @@ A chord sends a line. Ctrl+K can send `kill goblin`. A tap line of `.kb insert s
 
 A short press sends the tap line. Hold waits 450 ms, then sends the hold line once. Repeat sends the tap line immediately and again every 200 ms until you let go. A hold command and Repeat cannot both be on. Typing a hold command turns Repeat off. Turning Repeat on clears the hold command.
 
-Local echo, checked, prints that key's line even when Options → Connection → Local Echo? is off. Unchecked, the line is not printed, and the game still receives it. A password prompt still hides it.
+Local echo, checked, prints that key's line even when Options → Connection → Local echo is off. Unchecked, the line is not printed, and the game still receives it. A password prompt still hides it.
 
 The rose is a preset you apply. Compass words fills 8 with `north`. Until Done, 8 still types. Modifier None walks on the bare number. Alt walks on Alt plus the number, and the bare number types: Alt+8 sends `north`, and 8 types. Ctrl is the same with Ctrl. Look is a second layer. With Alt walking, Ctrl+8 sends `look north`. The walk-lock button sends `.shortcuts toggle`. The bar shows Pad walks. That means the number pad is sending directions. It is not a second list of shortcuts. Alt or Ctrl alone turns it on when the pad's modifier is that key.
 
@@ -1097,14 +1106,14 @@ shortcut only works for simple `\w+` keys.
 
 **Local echo (per alias):** the alias editor has a **Local echo** spinner:
 
-- **Use client setting** — follow Options → Connection → Local Echo? (default)
-- **Always show** — echo this alias’s expanded text even when Local Echo is off;
+- **Use client setting** — follow Options → Connection → Local echo (default)
+- **Always show** — echo this alias’s expanded text even when Local echo is off;
   also shows `[name=>…]` when a trigger/command updates the alias via `.name …`
 - **Always hide** — suppress expansion echo and `.name` update echo even when
-  Local Echo / Echo Alias Updates? are on
+  Local echo / Echo alias updates are on
 
 For **Use client setting**, `.name` update echoes also need **Options → Connection →
-Echo Alias Updates?** (default on).
+Echo alias updates** (default on).
 
 Telnet password masking still wins: while the server holds ECHO, nothing is
 echoed, including Always show. The typed shortcut is never what appears —
@@ -1363,7 +1372,7 @@ tutorial world counts.
 GMCP character) is a GMCP hook (`%module.path`), not a line wildcard. See
 GMCP below.
 
-Options → Connection → **Regular Expression Warning?** controls the reminder
+Options → Connection → **Regular expression warning** controls the reminder
 dialog when you turn Literal off.
 
 ### Aliases and Timers list filters
@@ -1511,8 +1520,8 @@ the buzz.
 `.dobell vibrate` (optional `short`, `long`, `strong`, or `burst`; default `short`)
 buzzes **now**, even if Options → Sound → Vibrate is off. `burst` is three
 quick taps — easier to feel in a pocket than short vs long. `.dobell alert`
-shows the on-screen bell icon **now**, even if Display Bell is off. Neither
-needs Notification or Display Bell. Use them to check the phone; they do not
+shows the on-screen bell icon **now**, even if Display bell is off. Neither
+needs Notification or Display bell. Use them to check the phone; they do not
 change those switches.
 
 What the bell cannot do: it is **one reaction for the whole profile**, so every
@@ -1691,7 +1700,7 @@ command — `#` is read before aliases expand.
     end of line ($)      on
     With                 `get all;.wait 400ms;i`
 
-Needs **Options → Connection → Process Semicolons?** on (the default). You type
+Needs **Options → Connection → Process semicolons** on (the default). You type
 `gc` → `get all`, wait 400 ms, then `i`. `.wait` pauses the rest of **that
 same line** (max 1 h). A semicolon the game should see is `;;`.
 
@@ -1704,7 +1713,7 @@ same line** (max 1 h). A semicolon the game should see is `;;`.
     Local echo           **Always hide**
 
 The typed shortcut is never what appears; Always hide suppresses the
-**expanded** echo even when Local Echo is on. Telnet password masking still
+**expanded** echo even when Local echo is on. Telnet password masking still
 wins while the server holds ECHO.
 
 **A7. Remember the target and count kills as you type**
@@ -2021,7 +2030,7 @@ A **Literal** trigger whose pattern starts with `%` (default GMCP character)
 is a GMCP hook (`%Char.Vitals`), not a line wildcard. It is taken out of the
 text cascade. The hook registers a **Script** action (Lua function name) as
 a watcher — Ack / Color / Gag on that pattern will not paint game text.
-**Options → Protocols → Use GMCP?** must be on. See **GMCP
+**Options → Protocols → Use GMCP** must be on. See **GMCP
 (short)**.
 
 ### Ready examples — aliases, triggers, timers and conditions
@@ -2098,7 +2107,7 @@ conditions.
        Ack With  `.alias on travel_home;.alias off kk`
        Set Variable  `fighting` = `0`
 
-One Ack line, Process Semicolons on. For plugin-owned aliases use A11
+One Ack line, Process semicolons on. For plugin-owned aliases use A11
 instead.
 
 **C6. Heal only in combat and only when hp is low**
@@ -2615,11 +2624,11 @@ No GMCP, but the game text has room ids (BatMUD with a proxy, for
 example)? Leave Record off and see *Map from game text* in the Mapper section.
 
 If your MUD sends GMCP `Room.Info`, leave Record off, switch the map to **Edit**
-and turn on **Options → Protocols → Use GMCP?** (off for new worlds). **Use GMCP Room Sync?**
+and turn on **Options → Protocols → Use GMCP** (off for new worlds). **Use GMCP room sync**
 and **View & sync → GMCP sync** already default on — tapping that wedge
 turns sync *off*. Then just walk. `.map find <text>`
 locates a room. `.map goto <room>` prints a path; it walks only if
-**Auto-Send Path?** is on (off by default). `.map go <room>` always walks.
+**Auto-send path** is on (off by default). `.map go <room>` always walks.
 
 Maps are per world, saved under `/BlowTorch/maps/`.
 
@@ -2766,32 +2775,32 @@ is enabled; `.alias list` shows every alias at once.
     `.help [word]` / `.commands`        Every dot command, one line each, grouped by what it is for. With a word, only the ones whose name contains it. A close miss names the one command you likely meant: `.help lastlst` and `.lastlst` both say `.lastlist`, and the mistyped command is not sent. Built from the commands the app actually has, so nothing can go missing from it
     `.sound …`                          Which volume a trigger's Play a Sound action uses (`stream media|notification|alarm`), and whether to say so when that volume is off (`warn on|off`). No argument prints the current setting
     `.tapmenu opacity <20-100>`         How solid the little menu a tapped word opens is. Only the backing fades; the commands stay readable. Also Options → Window → Layout
-    `.dobell`                           Fire the bell reaction now — vibrate, notification, on-screen bell, whichever are on in Options → Sound. `.dobell vibrate [short|long|strong|burst]` buzzes now even if Vibrate is off (default `short`; `burst` is three quick taps); `.dobell alert` shows the on-screen bell even if Display Bell is off. This is how a trigger makes a noise; see "Making a trigger make a noise"
+    `.dobell`                           Fire the bell reaction now — vibrate, notification, on-screen bell, whichever are on in Options → Sound. `.dobell vibrate [short|long|strong|burst]` buzzes now even if Vibrate is off (default `short`; `burst` is three quick taps); `.dobell alert` shows the on-screen bell even if Display bell is off. This is how a trigger makes a noise; see "Making a trigger make a noise"
     `.togglefullscreen`                 Flip fullscreen every time it is typed, including `.togglefullscreen off` (old buttons keep working)
     `.fullscreen [on|off|toggle]`       Say whether the status bar is hidden. No argument prints that. `on`, `off`, and `toggle` set it
-    `.wrap [on|off]`                    Input bar growth (default on); also Options → Typing → Grow Input Bar?
+    `.wrap [on|off]`                    Input bar growth (default on); also Options → Typing → Grow input bar
     `.prefix [on|off|toggle]`           Up and Down stay on commands that start with the bar. Off (the start): they step through every command, even when the bar says `ki`, and the up and down on the Edit strip do the same. On: type `ki` and Up finds `kill goblin`. No argument prints on or off. The switch is Options → Typing → Up finds a command that starts with what you typed
     `.stepback`                         Sends the reverse of the last direction the number pad walked. After the pad walked `north`, this sends `south`. Until that pad has walked, it sends nothing. Put it in a shortcut's tap command to bind it to a key
     `.clearbar`                         One Escape press on the input bar. A recalled line puts the draft back. Any other text clears the bar. An empty bar hides the keyboard. `.kb clear` only empties the bar. Put `.clearbar` in a shortcut's tap command to bind it to a key. The Escape key shortcuts turn on does this until you replace its line
     `.unaccent [on|off]`                Strip accents when sending (`usiądź przy stole` → `usiadz przy stole`); local echo shows the folded form. Also Options → Typing. Off by default. Passwords and Lua SendToServer are not rewritten.
-    `.hyphen [on|off|lang en|phone|full on|off]`  Draw a hyphen when a long input word does not fit the space left on the line. Not sent. Needs `.wrap`. Off by default. Also Options → Typing → Hyphenate long words?
-    `.editbutton [on|off]`              Show or hide the Edit button; also Options → Window → Input bar → Show Edit button?
+    `.hyphen [on|off|lang en|phone|full on|off]`  Draw a hyphen when a long input word does not fit the space left on the line. Not sent. Needs `.wrap`. Off by default. Also Options → Typing → Hyphenate long words
+    `.editbutton [on|off]`              Show or hide the Edit button; also Options → Window → Input bar → Show Edit button
     `.editbuttons`                      Open Edit buttons (same as ⋮ → Edit buttons)
     `.gesture`                          Screen swipes on the game text. `.gesture mode classic|1|2|both`, `.gesture scroll two|hold|off`, `.gesture edit`, `.gesture show on|off`, `.gesture preview on|off`
     `.editpanel [on|off|toggle]`        Say whether the Edit tools strip is open. No argument prints that. `toggle` flips it
-    `.editrows [on|off|toggle]`         Landscape Edit strip on two rows (Select/Cut/… on one, cursor pad on the next). Off by default: one full-width row, including in landscape. Also Options → Window → Input bar → Edit strip: two rows in landscape?
-    `.sendbutton [on|off]`              Show or hide the Send button; also Options → Window → Input bar → Show Send button?
+    `.editrows [on|off|toggle]`         Landscape Edit strip on two rows (Select/Cut/… on one, cursor pad on the next). Off by default: one full-width row, including in landscape. Also Options → Window → Input bar → Edit strip: two rows in landscape
+    `.sendbutton [on|off]`              Show or hide the Send button; also Options → Window → Input bar → Show Send button
     `.font [size|+n|-n|default]`        Game font size without leaving the game. No argument prints it. `.font +2` steps up from where you are; clamped to 6–96. Also Options → Window → Text → Font size
     `.width [percent|+n|-n|toggle|off]` Text canvas width as a percent of the screen (100–200). Over 100 the text is drawn wider than the screen and you drag it sideways with one finger. The copy widget at the right or left edge pans the same way. `toggle` flips to 100% and back to the last wide setting — put it on a button for ASCII maps. Also Options → Window → Text → Text width (% of screen)
     `.scrollv <N>`                          Move the main game window by N lines from where it is now. `.scrollv 10` moves toward the text that was above. `.scrollv -10` moves toward the text that was below. With no number, the command says it needs one and does not pick a count. 0 does not move. Sending it does not jump to the newest text. A shortcut can send the line. Not sent to the world
     `.scrollh <N>`                          Move the text canvas sideways by N columns from where it is now, so a line wider than the screen can be read from the keyboard. `.scrollh 10` moves right. `.scrollh -10` moves left. Only when `.width` is above 100. At 100 there is nothing to scroll sideways. Sending it does not jump to the newest text. A shortcut can send the line. Not sent to the world
     `.scrollnew`                            Jump the main game window to the newest text. No number. A shortcut can send the line. Ctrl+Enter and Ctrl+End start as that line. Not sent to the world
     `.avoidbuttons [on|off|toggle|letters|words|sides|between|margin N]`  Wrap game text around on-screen buttons on the rows they overlap (grid pad and floating copies) instead of drawing under them. `sides` (default) is one solid hole from the leftmost button to the rightmost. `between` puts letters in the left strip and in every gap. The strip past the rightmost button is unused only when the row has two or more separate groups; buttons that touch are one group, so a pad on the left still has the page beside it. What does not fit on that screen row is dropped. If the line does not fit beside the buttons on the right, `.width` over 100 widens the canvas and you drag sideways. `letters` (default) moves one character at a time; `words` keeps a whole word in one gap, and moves it to the next gap on that row when it does not fit. `margin N` is extra pixels around every hole (0–200). Off by default — ASCII maps and cell graphics may break. Not HP widgets or extra-text windows. Reflows while you drag a floating button. Also Options → Window → Text → Avoid buttons
-    `.jumpsend [on|off|toggle]`         After you send a line, scroll to the newest text. On by default. Incoming text near the live edge still snaps there. Also Options → Window → Layout → Jump to the live edge when you send?
+    `.jumpsend [on|off|toggle]`         After you send a line, scroll to the newest text. On by default. Incoming text near the live edge still snaps there. Also Options → Window → Layout → Jump to the live edge when you send
     `.dimrepeat [on|off|toggle|lines N|strength N]` Dim a long line that comes back identical (the same room on look). No argument prints status. `lines` is how many recent long lines stay in memory (1–80, default 12 — after that many other long lines an old room is bright again). `strength` is how hard to dim (10–90, default 50 = half as bright; higher is darker). Also Options → Window → Text
-    `.light [on|off|toggle|1-5|shade N]` Light paper and dark ink. No argument prints on or off and the shade (1 grey … 5 near-white; 2 is the original warm paper). Ink darkens as the paper lightens. Extra-text follows; launcher, Options, mapper, chat and ⋮ stay dark. Off by default. Also Options → Window → Text → Light theme?
-    `.when [on|off|toggle|opacity N]`    Day and time to the left of ⋮ while scrolled into history; `.search 14:32` / `18 Aug` jumps there. `opacity` is 15–100. Also Options → Window → Layout → Scroll dates?
-    `.timestamp [on|off|toggle|log on|off|hour|minute|second|month|year]`  When each line arrived, on the right. Does not change wrapping, triggers or copy. `log` prefixes the session log. Also Options → Window → Text → Line timestamps?
+    `.light [on|off|toggle|1-5|shade N]` Light paper and dark ink. No argument prints on or off and the shade (1 grey … 5 near-white; 2 is the original warm paper). Ink darkens as the paper lightens. Extra-text follows; launcher, Options, mapper, chat and ⋮ stay dark. Off by default. Also Options → Window → Text → Light theme
+    `.when [on|off|toggle|opacity N]`    Day and time to the left of ⋮ while scrolled into history; `.search 14:32` / `18 Aug` jumps there. `opacity` is 15–100. Also Options → Window → Layout → Scroll dates
+    `.timestamp [on|off|toggle|log on|off|hour|minute|second|month|year]`  When each line arrived, on the right. Does not change wrapping, triggers or copy. `log` prefixes the session log. Also Options → Window → Text → Line timestamps
     `.split [on|off|horizontal|h|vertical|v|left|right|top|bottom|15-85]`  Two views of the same game text; each pane scrolls on its own. `horizontal`/`h` (or `left`/`right`) is left/right; `vertical`/`v` (or `top`/`bottom`) is top/bottom. Primary (left or top) gets the percent (default 50). Buttons, mapper, chat and NAWS stay on the primary. `.split off` is one pane again.
     `.ping`                             One ICMP echo to this world's host. Not sent to the world. A world that drops ICMP can still answer on the game port.
     `.gmcp …`                           GMCP status with no argument (same as `.gmcp status`). `.gmcp help` is the usage wall. sniff / version / supports / dump / send; see below
@@ -3084,7 +3093,7 @@ with the game in the background still has a trail. It costs nothing while
 off. `.ping` is ICMP to the host; it does not test this TCP socket.
 
 **Reading it.** `soTimeout=0` means a read waits until a byte or a close —
-Auto Reconnect starts only after a close or error, not after silence.
+Auto reconnect starts only after a close or error, not after silence.
 Inbound silence with the read stack in `getData`/`read` and `connected=yes`
 is a socket that still looks open. Held bytes growing while inbound is
 recent means the socket is alive and the UI is not being pushed until you
@@ -3484,7 +3493,7 @@ on your phone.
 ```
 
 Empty argument opens the search UI. Buttons may also use `/search 'phrase'`.
-With **Scroll dates?** on (`.when on`), `.search 14:32` or `.search 18 Aug` jumps
+With **Scroll dates** on (`.when on`), `.search 14:32` or `.search 18 Aug` jumps
 to text that arrived then.
 
 `.search logs` (no phrase) opens the in-app session-log browser for this world
@@ -3605,7 +3614,7 @@ scrolls, two fingers copy. One mode at a time, saved with that world.
 ## Font size
 
 New profiles start at font size **20** (readable on phones). Change under
-Options → Window → Text → Font Size (6–96; a tablet often wants 40–60). The value
+Options → Window → Text → Font size (6–96; a tablet often wants 40–60). The value
 is kept when you close the world.
 
 ## Pick loupe
@@ -3645,7 +3654,7 @@ in the list because it is the same design as DejaVu.
 
 ## Text avoids on-screen buttons
 
-**Options → Window → Text → Avoid buttons → Wrap around buttons?** (off by
+**Options → Window → Text → Avoid buttons → Wrap around buttons** (off by
 default), or `.avoidbuttons on|off`. With it on, an on-screen button is a
 hole. That includes the ordinary grid pad and floating copies.
 
@@ -3670,7 +3679,7 @@ character at a time. `words` keeps a whole word in one gap. With `between`,
 a word that does not fit the current gap moves to the next gap on that row.
 A word that fits nowhere on the row is split only when it is longer than
 every gap, and the rest of that word is dropped.
-Global **Word Wrap?** is a different option and is unchanged. When
+Global **Word wrap** is a different option and is unchanged. When
 avoid is off, text paints normally and these choices are ignored.
 
 **Margin (px)** (`.avoidbuttons margin N`, default **0**, at most 200):
@@ -3701,7 +3710,7 @@ the 16-color set. xterm 256 and truecolor ignore that bright step. You see
 that grew wider would bend the column grid (maps, prompts). The window Font
 option can still pick a bold face for the whole window.
 
-**Options → Window → Text → Heavier MUD bold (SGR 1)?** is off by default. Turn
+**Options → Window → Text → Heavier MUD bold (SGR 1)** is off by default. Turn
 it on and `[1m` also redraws heavier — the same second-draw overlay as
 trigger Color Bold and Tappable Word Bold, so cells do not move — *in
 addition* to the bright palette, not instead of it. Glyphs can spill into
@@ -3727,12 +3736,12 @@ MXP `<I>` / `<U>` / `<S>` inject those same codes, so they follow.
 Emoji and other wide glyphs occupy **two cells** when drawn (so an animal is
 not a vertical sliver). Wrapping still counts one column per character, so a
 full row of emoji can overflow the canvas. ASCII maps (`█` `░` `▒` `▓`, and
-`[ ]-[ ]` room maps) stay one cell; Word Wrap will not break those lines at
+`[ ]-[ ]` room maps) stay one cell; Word wrap will not break those lines at
 the spaces inside the tiles.
 
 ## Dim repeated lines
 
-**Options → Window → Text → Dim repeated lines?** (off by default). When a long line
+**Options → Window → Text → Dim repeated lines** (off by default). When a long line
 comes back identical — you typed `look` and the room description is the same —
 it is painted dimmer so the new bits (a mob that walked in, a door that opened)
 stand out. Very short lines (`Ok.`, `>`) stay bright so they do not fill
@@ -3757,7 +3766,7 @@ Dot command (same three knobs):
 
 ## Light theme
 
-**Options → Window → Text → Light theme?** (off by default). The game canvas uses a
+**Options → Window → Text → Light theme** (off by default). The game canvas uses a
 warm grey paper and dark ink. Colours the world sends (red *You bleed*, cyan
 names, yellow highlights) stay; whites, default grey, and other light greys
 are darkened so they stay readable. Extra-text windows follow the main
@@ -3782,7 +3791,7 @@ theme is off.
 
 ## Scroll dates
 
-**Options → Window → Layout → Scroll dates?** (off by default). While you are scrolled
+**Options → Window → Layout → Scroll dates** (off by default). While you are scrolled
 into history, a small day and time sits to the left of ⋮ (same
 calendar day: `14:32`; another day: `18 Aug, 23:10`), and a short mark to the
 right of the date shows where you are in the buffer (thumb at the bottom =
@@ -3803,13 +3812,13 @@ the session log is the archive for that.
 
 ## Line timestamps
 
-**Options → Window → Text → Line timestamps?** (off by default). Each line shows
+**Options → Window → Text → Line timestamps** (off by default). Each line shows
 when it arrived, on the **right** of its first row. The game text itself is
 unchanged: wrapping, triggers, maps and copy stay as they were. Extra-text
 windows stay off unless that window's option is on (those tokens are not
 saved for extra-text slots).
 
-**Timestamps in session log?** prefixes the same stamp on the **left** of
+**Timestamps in session log** prefixes the same stamp on the **left** of
 each incoming line written to the session log. Copy from the screen does
 not add it.
 
@@ -3845,7 +3854,7 @@ and not an extra-text window.
 ## Newest text at top
 
 By default, fresh game output sits at the **bottom** of the window (classic
-terminal). Enable **Options → Window → Text → Newest text at top?** to put live lines
+terminal). Enable **Options → Window → Text → Newest text at top** to put live lines
 at the **top** and older scrollback below — handy when on-screen buttons cover
 the bottom edge. Drag **up** to dig into history; the home chevron stays in the
 **bottom-right** and points **up** toward live output.
@@ -3857,7 +3866,7 @@ without flipping text, see **Padding, notch, and the keyboard**.
 
 ## Padding, notch, and the keyboard
 
-**Options → Window → Layout → Avoid camera cutout (portrait)?** and **Avoid camera
+**Options → Window → Layout → Avoid camera cutout (portrait)** and **Avoid camera
 cutout (landscape)?** keep chrome out of the camera hole in that orientation.
 Both default on. Landscape uses the left or right edge (where the hole sits
 when the phone is on its side). Portrait only adds space if the hole sticks
@@ -3880,13 +3889,13 @@ the time — use it to keep the newest line clear of the input bar or a gesture 
 game text only while the soft keyboard is open. The two are independent: set
 either on its own, or both, in which case they add up while the keyboard is out.
 The gap is measured from the bottom of the text area, which rises with the
-keyboard unless **Keep text still with keyboard?** is on.
+keyboard unless **Keep text still with keyboard** is on.
 
-**Options → Window → Layout → Keep text still with keyboard?** — when on, opening the soft
+**Options → Window → Layout → Keep text still with keyboard** — when on, opening the soft
 keyboard lifts only the input bar; game text stays put (may sit under the IME).
 Works with either text direction. Off = classic lift (text rises with the keyboard).
 
-**Options → Window → Layout → Android fling?** (off by default). After you lift your
+**Options → Window → Layout → Android fling** (off by default). After you lift your
 finger, the text coasts with the speed of the swipe, like a web page or
 gallery. Dragging still follows your finger 1:1. While this is on,
 **Scroll sensitivity** (50–500%) is greyed out. Extra-text windows set to
@@ -3943,7 +3952,7 @@ when the window process re-registers after a UI restart — then only the newest
 128 KB of held history is replayed.
 
 In **Manage windows…**, pick GMCP modules with checkboxes (advanced CSV for patterns
-like `Comm.*`). Routes need **Options → Protocols → Use GMCP?** on.
+like `Comm.*`). Routes need **Options → Protocols → Use GMCP** on.
 
 ### `.window` forms
 
@@ -4098,7 +4107,7 @@ variables (see [MXP](#mxp-clickable-send)).
 length 1–24, not `main` / `mainDisplay` / `button_window`. At most **12**.
 
 Configure under **Options → Panes → Widgets** (**Manage widgets…**), or type
-the commands. GMCP sources need **Options → Protocols → Use GMCP?**
+the commands. GMCP sources need **Options → Protocols → Use GMCP**
 on, and the world actually sending those keys.
 
 Typical first pair:
@@ -4456,7 +4465,7 @@ There are three ways to build a map. Pick the one your world supports; they
 are not meant to be mixed.
 
 1. **The world sends GMCP `Room.Info`** (IRE games, many modern MUDs). Turn on
-   **Options → Protocols → Use GMCP?**, switch the map to **Edit** and just
+   **Options → Protocols → Use GMCP**, switch the map to **Edit** and just
    walk. Rooms, ids and exits come from the server. Record stays off.
 2. **The world prints a room id in its text** (or a proxy or trigger adds one),
    for example BatMUD with a proxy printing:
@@ -4465,8 +4474,8 @@ are not meant to be mixed.
         @roomname Church of all Gods
         @dir east, north,east,south,west
 
-   Set **Options → Mapper → Capture Room ID Regex** to `^@roomid (.*)$`,
-   **Capture Title Regex** to `^@roomname (.*)$` and **Capture Exits Regex**
+   Set **Options → Mapper → Capture room ID regex** to `^@roomid (.*)$`,
+   **Capture title regex** to `^@roomname (.*)$` and **Capture exits regex**
    to `^@dir (?<move>[^,]*), (?<exits>.*)$`, switch the map to **Edit**, then
    walk. Record stays off.
    See *Map from game text* below.
@@ -4512,7 +4521,7 @@ show their current state under the label (e.g. Follow **on**).
     **Nav**
         What it is for: Getting around
         Actions: Path to, Go there, Find, Center, Follow, Record.
-        While Record is on, or a Capture Room ID Regex is set, **Name** is there too (`.map name`): it sets
+        While Record is on, or a Capture room ID regex is set, **Name** is there too (`.map name`): it sets
         the current room's name from recent lines and does not run on every step.
 
     **Floors**
@@ -4639,7 +4648,7 @@ Print the summary with `.map dirs`.
     `.map level move <tileId> <level>`                                      Move a tile onto another level
     `.map find <query>`                                                     Search rooms (`search` alias)
     `.map path <query>`                                                     Show path commands (no send)
-    `.map goto <query>`                                                     Path; send only if **Auto-Send Path?** is on (default off)
+    `.map goto <query>`                                                     Path; send only if **Auto-send path** is on (default off)
     `.map go <query|id>`                                                    Path and **always** send walk commands (tile long-press **Go there**)
     `.map center`                                                           Center on current room
     `.map undo`                                                             Undo last graph change
@@ -4676,14 +4685,14 @@ Print the summary with `.map dirs`.
     `.map room <id> [| <exits> [| <title> [| <move>]]]`                     A trigger's Send or Lua names the room you are in; the last field is how you arrived and is not sent
 
 **Options → Mapper:** enable module, float/fullscreen default, opacity,
-recording defaults, follow, **Auto-Send Path?**, **Use GMCP Room Sync?**,
-**Configure Room Sync…** (room number / absolute coords default off / create exits),
+recording defaults, follow, **Auto-send path**, **Use GMCP room sync**,
+**Configure room sync…** (room number / absolute coords default off / create exits),
 auto reverse links, legacy toolbar CSV (UI uses **Nav/Floors/Edit/Map/View** chips),
-**Capture Title Regex** / **Capture Exits Regex** (keys
+**Capture title regex** / **Capture exits regex** (keys
 `mapper_capture_title_regex` / `mapper_capture_exits_regex`; used by
 `.map capture`).
 
-**Map from game text (no GMCP):** set **Capture Room ID Regex**
+**Map from game text (no GMCP):** set **Capture room ID regex**
 (`mapper_capture_id_regex`, empty = off). A line matching it opens a room; group
 1 (or a group named `id`) is the room's unique id. The title regex fills the
 name from the lines after it, and the exits regex closes the room. In the exits
@@ -4694,8 +4703,8 @@ mapped as a GMCP room would be, under the same Room Sync policy. If no exits
 line comes, the next id or your next command closes it. Example for a world
 that prints `@roomid oefjo#3eijfk` and `@dir north, south,east,west`:
 
-    Capture Room ID Regex:  ^@roomid (.*)$
-    Capture Exits Regex:    ^@dir (?<move>[^,]*), (?<exits>.*)$
+    Capture room ID regex:  ^@roomid (.*)$
+    Capture exits regex:    ^@dir (?<move>[^,]*), (?<exits>.*)$
 
 The mapper reads the text before triggers run, so gagging those lines hides
 them without stopping the map.
@@ -4730,7 +4739,7 @@ to map?* offers *Room ids in the game text*, which switches to Edit and leaves
 Record off. Record draws a room for every move you type, so a move that fails (a wall,
 a guard) leaves a room that is not there. To link rooms only by where you
 actually walked, turn off **Create missing exit neighbors** (Options → Mapper →
-Configure Room Sync…); otherwise each listed exit gets a neighbour: a new
+Configure room sync…); otherwise each listed exit gets a neighbour: a new
 empty room, or whatever room already sits in that direction. A
 special exit such as `drawbridge` is linked when the `move` group names it.
 `up` and `down` (from the `move` group or typed) put a new room on the floor
@@ -4767,11 +4776,11 @@ special exit. `north` is stored as `n`, and `enter` as `in`, the same as a
 capture group named `move`. A field may contain spaces; `|` separates fields.
 The trigger has to fire in every room: walk `n`, `n` through a room it misses
 and the next room is drawn one step from where you started. Use either this
-or a Capture Room ID Regex, not both: each takes the move you typed, so the
+or a Capture room ID regex, not both: each takes the move you typed, so the
 second room has none left. If the mapper is off, or `$1` is empty, it says so
 once, not on every room.
 
-**GMCP Room:** with **Use GMCP?** and **Use GMCP Room Sync?** on (and **Room** in Manage
+**GMCP Room:** with **Use GMCP** and **Use GMCP room sync** on (and **Room** in Manage
 modules…), `Room.Info` builds the map as you walk:
 - **num/id/vnum** → stable tile identity (IRE games and others)
 - **coords** / **coord** `{x,y,z}` → place on the grid only if **GMCP: Use
@@ -4781,7 +4790,7 @@ modules…), `Room.Info` builds the map as you walk:
 
 Does not delete verified or hand-edited exits absent from GMCP; it may remove
 **guessed** exits that contradict the current Room exits list. Does **not** parse
-ASCII maps from game text. Without GMCP, use a Capture Room ID Regex if the
+ASCII maps from game text. Without GMCP, use a Capture room ID regex if the
 text has room ids (*Map from game text* above); otherwise **Rec** while walking
 and **Edit** for **Draw** / **Links**.
 
@@ -4795,8 +4804,8 @@ and **Edit** for **Draw** / **Links**.
 5. **Fix layout:** long-press-drag a tile. Use **Edit → Spacing** (spread) to see arrow labels.
 6. **Map from game text:** set the three Capture regexes (see *Which way of
    mapping fits your world*), leave Record off, turn off **Options → Mapper →
-   GMCP: Create exit neighbors?** (the same switch as *Create missing exit
-   neighbors* in Configure Room Sync…; it applies to text mapping too), then walk. Try the regexes first without walking:
+   GMCP: create exit neighbors** (the same switch as *Create missing exit
+   neighbors* in Configure room sync…; it applies to text mapping too), then walk. Try the regexes first without walking:
 
         .simulate @roomid a1\n@roomname Hall\n@dir , north
         .simulate @roomid b2\n@roomname Yard\n@dir north, south
@@ -4857,8 +4866,8 @@ can open `https://example.com/real`. That is OSC 8 (`ESC ]8;params;URI`).
 type that command to the game; `prompt:` fills the input bar. `javascript:`,
 `data:`, `vbscript:`, `file:`, and `preset:` are ignored.
 
-**Options → Window → Links → Use OSC 8?** (on by default). This is
-independent of **Enable Hyperlinks?** (that one is regex linkify of `http` /
+**Options → Window → Links → Use OSC 8** (on by default). This is
+independent of **Enable hyperlinks** (that one is regex linkify of `http` /
 `www.` / bare domains). Both sit under Links. OSC 8 is words the game marks, not a typical
 web hyperlink.
 
@@ -4872,7 +4881,7 @@ web hyperlink.
 
 Some worlds mark exits and items with [MXP](https://www.zuggsoft.com/zmud/mxp.htm)
 so a tap sends a command. Handshake is telnet option 91. **Options → Protocols →
-Use MXP?** (on by default). Reconnect after changing.
+Use MXP** (on by default). Reconnect after changing.
 
 ```
 .mxp
@@ -4940,7 +4949,7 @@ Enable under **Options → Protocols**. Starts **off** for new worlds;
 existing profiles that never saved the key keep it on. Prefer **Manage modules…**
 over editing the raw Supports String.
 
-**If you need to know exactly what a world sends**, turn on **Log GMCP?** and
+**If you need to know exactly what a world sends**, turn on **Log GMCP** and
 read `/BlowTorch/logs/gmcp.log`. That file is the real traffic. Text copied out
 of the game window can pick up escaping on the way to the clipboard, so it is
 not evidence of what was on the wire — a lesson learned the expensive way.
@@ -5012,11 +5021,11 @@ windows — those are yours, frames are the server's.
 ## MCP (short)
 
 Mud Client Protocol ([MCP 2.1](https://www.moo.mud.org/mcp/)) — in-band `#$#…`
-(not GMCP). Off by default. **Options → Protocols → Use MCP?**. Prefer **Manage packages…** under **Options → Protocols → MCP**.
-**Omit MCP lines from output?** (on by default) still hides `#$#` when Use MCP?
+(not GMCP). Off by default. **Options → Protocols → Use MCP**. Prefer **Manage packages…** under **Options → Protocols → MCP**.
+**Omit MCP lines from output** (on by default) still hides `#$#` when Use MCP
 is off; turning Omit off is what shows the raw lines in the scrollback.
-**Log MCP?** writes `--- HH:mm:ss MCP IN … ---` into the day's session log
-(when Log Session to File? is on), including while Use MCP? is off.
+**Log MCP** writes `--- HH:mm:ss MCP IN … ---` into the day's session log
+(when Log session to file is on), including while Use MCP is off.
 
 Native packages (when enabled): hellmoo-status vitals, simpleedit editor,
 displayurl (browser), ping auto-reply, mcp-cord, vmoo-client info.
@@ -5035,29 +5044,29 @@ displayurl (browser), ping auto-reply, mcp-cord, vmoo-client info.
 Lua: `Send_MCP_Packet(s)`, `Get_MCP_Status()`, literal triggers `@message-name`
 (same idea as GMCP `%module`).
 
-Optional protocols. **Use GMCP? / Use MCP? / Use MXP?** under Options → **Protocols**. **MTTS, MCCP** (and MSDP / MSSP) under **Protocols → Telnet**. **MTTS, MCCP and MXP are
+Optional protocols. **Use GMCP / Use MCP / Use MXP** under Options → **Protocols**. **MTTS, MCCP** (and MSDP / MSSP) under **Protocols → Telnet**. **MTTS, MCCP and MXP are
 on by default; MSDP and MSSP are off.** Reconnect after changing any of them.
 
 ```
 .protocols        — what this world offered vs what is on
 .protocols enable — turn on offered-but-off switches
-.mssp   — dump MSSP cache (enable Use MSSP? first, reconnect)
-.msdp   — dump MSDP cache (enable Use MSDP? first, reconnect)
+.mssp   — dump MSSP cache (enable Use MSSP first, reconnect)
+.msdp   — dump MSDP cache (enable Use MSDP first, reconnect)
 .mxp    — MXP on/off/status (on by default; reconnect after changing)
 ```
 
-**Use MTTS?** — TTYPE always follows the MUD Terminal Type Standard
+**Use MTTS** — TTYPE always follows the MUD Terminal Type Standard
 (`BlowTorch` → `ANSI-256COLOR` → `MTTS 269` when on; `ANSI` → `MTTS 1` when
 off). 269 is ANSI + UTF-8 + 256 colours + truecolor. Reconnect after changing so the MUD sees the new advertisement.
 
-**Use MCCP?** — MUD Client Compression Protocol v2 (telnet option 86), on by
+**Use MCCP** — MUD Client Compression Protocol v2 (telnet option 86), on by
 default; it saves bandwidth and you should not be able to tell it is there. If
 decompression ever fails, the client says so, turns compression off for that
 connection and reconnects once without it, rather than dumping the compressed
 stream on screen. Turn the option off for a server whose compression
 misbehaves.
 
-**Use MXP?** — MUD eXtension Protocol (telnet option 91), on by default.
+**Use MXP** — MUD eXtension Protocol (telnet option 91), on by default.
 Worlds can mark exits and items so a tap sends a command, and can play
 `SOUND` / `MUSIC` (files in `/BlowTorch/sounds`, or `http(s)` `U=` like
 Client.Media). Images, `SCRIPT` and `RELOCATE` are not done. MXP `GAUGE` /

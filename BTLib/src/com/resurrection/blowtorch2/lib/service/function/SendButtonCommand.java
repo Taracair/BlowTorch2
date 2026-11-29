@@ -5,7 +5,7 @@ import com.resurrection.blowtorch2.lib.service.Connection;
 
 /**
  * Show/hide the input-bar Send button: {@code .sendbutton [on|off]}.
- * Same preference as Options → Window → Show Send button?
+ * Same preference as Options → Window → Show Send button
  * Per-world ({@code WindowToken}), not app-wide.
  */
 public class SendButtonCommand extends SpecialCommand {
@@ -24,7 +24,7 @@ public class SendButtonCommand extends SpecialCommand {
 			c.sendDataToWindow("\n" + Colorizer.getWhiteColor()
 					+ "Send button (.sendbutton) is currently " + state + ".\n"
 					+ "Usage: .sendbutton on | .sendbutton off\n"
-					+ "Also: Options → Window → Show Send button?\n"
+					+ "Also: Options → Window → Show Send button\n"
 					+ "When off, send with keyboard Send/Enter or .kb flush.\n");
 			return null;
 		}
@@ -33,7 +33,7 @@ public class SendButtonCommand extends SpecialCommand {
 		if (desired == null) {
 			c.sendDataToWindow(getErrorMessage("Sendbutton command usage:",
 					".sendbutton on | .sendbutton off\n"
-							+ "Also: Options → Window → Show Send button?\n"
+							+ "Also: Options → Window → Show Send button\n"
 							+ "When off, send with keyboard Send/Enter or .kb flush."));
 			return null;
 		}

@@ -32,7 +32,7 @@
     <string name="launcher_menu_export_server_list">Export Server List</string>
     <string name="launcher_menu_backup_all_settings">Backup All Settings</string>
     <string name="launcher_menu_restore_settings_backup">Restore Settings Backup</string>
-    <string name="launcher_menu_manage_storage">Manage Storage Access</string>
+    <string name="launcher_menu_manage_storage">Manage storage access</string>
     <string name="launcher_menu_notifications">Notifications</string>
     <string name="launcher_menu_unrestricted_battery">Unrestricted battery</string>
     <string name="launcher_menu_app_settings">App Settings</string>
