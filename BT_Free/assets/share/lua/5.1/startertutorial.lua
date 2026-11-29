@@ -196,7 +196,7 @@ Two you only need when something goes wrong:
   .echo on|off       unmask the input bar if a MUD took echoing over
                      at a password prompt and never gave it back
 
-Semicolons: Options → Connection → Process Semicolons? (default on) turns ;
+Semicolons: Options → Connection → Process semicolons (default on) turns ;
 into a newline so look;score sends two lines. A semicolon the game should
 see inside a command is ;; (say hello;;world sends say hello;world).
 A whole line of ;; sends one semicolon. Turn it off if your MUD uses
@@ -214,7 +214,7 @@ sends south. Same as #wait 2s. Units h/m/s/ms in any order; max 1h.
 queue. .wait change 1 60s retargets that row from now. The game still
 prints; other triggers still send. A lone .wait 5s delays nothing later.
 
-Also: Options → Connection → Process System Commands? must be on (default)
+Also: Options → Connection → Process system commands must be on (default)
 for .commands to work.
 
 While you play, .tutorial still opens any lesson by name
@@ -775,9 +775,9 @@ TOPICS.coloring = function()
 	noteBlock("Coloring — .colordebug",
 [[ANSI, xterm 256, and truecolor from the MUD are drawn in the game window.
 .probe truecolor dumps a 24-bit sample here so you can see it without
-waiting on the game. Use MTTS? on advertises MTTS 269.
+waiting on the game. Use MTTS on advertises MTTS 269.
 
-Options → Window → Text → Dim repeated lines? (off by default): a long identical
+Options → Window → Text → Dim repeated lines (off by default): a long identical
 line (the same room on look) paints dimmer so what changed stands out.
 .dimrepeat on|off turns it. .dimrepeat lines 12 is how many recent long
 lines stay in memory (then an old room is bright again). .dimrepeat
@@ -802,7 +802,7 @@ Trigger Color responders can tint matched lines. The Color action has a
 256 grid and an RGB wheel; text and background can be turned off
 separately, plus bold / italic / underline.
 
-Options → Window → Text → Light theme? (off by default): light grey paper and
+Options → Window → Text → Light theme (off by default): light grey paper and
 dark ink. Colours the game sends stay; whites and light greys are
 darkened so they stay readable. Extra-text windows follow. Launcher,
 Options, mapper, chat and ⋮ stay dark. .light on|off|1-5.]])
@@ -1024,8 +1024,8 @@ Session log files (this world only):
   .search 'logs'               still finds the word “logs” in the window
 Files are {world}_{yyyy-MM-dd}.txt (one file per world per local day;
 reconnects append) in the folder Options → Connection
-→ Session Log Directory names (blank = /BlowTorch/session_logs/).
-Incoming game text only unless Include Local Echo in Session Log? is on.
+→ Session log directory names (blank = /BlowTorch/session_logs/).
+Incoming game text only unless Include local echo in session log is on.
 Overflow ⋮ → Session logs: pick dates, tap Load (a large folder can
 take a while). The box filters file names as you type. Search looks
 inside the files still listed and stays on the list (matching files
@@ -1171,7 +1171,7 @@ Levels (tile-anchored — not one global stack)
 Toolbar chips: Nav · Floors · Edit · Map · View
   (legacy Options CSV is unused by that chrome)
   Record and Follow live under Nav
-  View & sync has GMCP sync (needs Options → Protocols → Use GMCP?)
+  View & sync has GMCP sync (needs Options → Protocols → Use GMCP)
 
 Gestures
   Long-press tile + drag = move (release without move = tile menu)
@@ -1195,7 +1195,7 @@ Useful .map commands
   .map record|follow …
   .map level list|prev|next|set <name>   (prev/next = L-/L+ nests)
   .map level delete <id|name>
-  .map find|path|goto <query>   (.map go always walks; goto needs Auto-Send Path?)
+  .map find|path|goto <query>   (.map go always walks; goto needs Auto-send path)
   .map maps | load <name> | new <name>
   .map import <path|name>   .map export|save [path]
   .map add | here | delete | neighbor | move
@@ -1203,7 +1203,7 @@ Useful .map commands
   .map conflict [list [all]|resolve|ignore <id|n>|all|purge]
   .map capture preview|apply   (Options regex; or toolbar Capture dialog)
 
-No GMCP? Options → Mapper → Capture Room ID Regex maps from game text: a line
+No GMCP? Options → Mapper → Capture room ID regex maps from game text: a line
 matching it opens a room, the exits regex closes it. Try it with .simulate.
 Leave Record off then: it would also draw a room for a move that failed.
 A special exit the game does not name: .map route drawbridge sends it and
@@ -1218,8 +1218,8 @@ When a new room cannot go where you walked, the mapper says so in the
 game window; .map shift on its own then puts it there.
 
 Files live under /BlowTorch/maps/ (autosave after edits).
-Options → Mapper: enable, float default, opacity, follow, Auto-Send Path?,
-Use GMCP Room Sync? (also builds neighbors from Room exits).
+Options → Mapper: enable, float default, opacity, follow, Auto-send path,
+Use GMCP room sync (also builds neighbors from Room exits).
 Without GMCP (many MOOs), prefer Rec + Edit Draw/Links.
 Full reference: ⋮ → Help → Mapper.]])
 end
@@ -1227,13 +1227,13 @@ end
 TOPICS.wrap = function()
 	noteBlock("Input wrap — .wrap",
 [[.wrap controls whether the input bar grows with multiline text
-(Grow Input Bar?). It is not Word Wrap for game text.
+(Grow input bar). It is not Word wrap for game text.
 
   .wrap          show status
   .wrap on|off
 
-Also: Options → Typing → Grow Input Bar?
-Word Wrap for output: Options → Window → Text.
+Also: Options → Typing → Grow input bar
+Word wrap for output: Options → Window → Text.
 
 Hyphenation is separate, and off until you ask. With .wrap on, a word
 that does not fit the space left on the line breaks with a hyphen.
@@ -1261,23 +1261,23 @@ break. The break uses the width already left of Edit and Send, so
 hiding those buttons widens the line and a broken word may fit again.
 The corner above the buttons stays empty.
 
-Options → Typing → Hyphenate long words?, Hyphenation language,
-Hyphenate more often?]])
+Options → Typing → Hyphenate long words, Hyphenation language,
+Hyphenate more often]])
 end
 
 TOPICS.logging_export = function()
 	noteBlock("Logging and import / export",
 [[Session log (game output, ANSI stripped):
-  Options → Connection → Log Session to File?
-  Session Log Directory blank = /BlowTorch/session_logs/
+  Options → Connection → Log session to file
+  Session log directory blank = /BlowTorch/session_logs/
   Files: {profile}_{yyyy-MM-dd}.txt (one per world per local day)
 
 Import / export / reset this session’s settings:
-  Options → Files → Export / Import / Reset Settings
+  Options → Files → Export / Import / Reset settings
   Default folder: /BlowTorch/settings/ (or SAF pickers)
 
 Storage access (Android 11+):
-  Options → Files → Manage Storage Access
+  Options → Files → Manage storage access
   Grants All files access for a shared /BlowTorch/ tree
   (settings, backups, launcher, session_logs, logs).
   Without it, the app falls back under Android/data.
@@ -1304,13 +1304,13 @@ The ⋮ list is grouped (no action-bar icons for Aliases / Triggers / Timers):
 .help in the input bar is a short command list in the game window,
 not this manual. Launcher Help is the same manual as ⋮ → Help.
 
-Export / Import / Reset Settings live under Options → Files.]])
+Export / Import / Reset settings live under Options → Files.]])
 end
 
 TOPICS.gmcp = function()
 	noteBlock("GMCP (brief)",
 [[GMCP is an out-of-band telnet channel (option 201). Enable under
-Options → Protocols → Use GMCP?. Prefer Manage modules…
+Options → Protocols → Use GMCP. Prefer Manage modules…
 (under Options → Protocols → GMCP) over editing the raw Supports String.
 
 Useful helpers:
@@ -1330,7 +1330,7 @@ TOPICS.widgets = function()
 window. You make them; the MUD does not. An MXP GAUGE tag never creates
 one.
 
-Start with a ring and point it at GMCP vitals (Use GMCP? must be on,
+Start with a ring and point it at GMCP vitals (Use GMCP must be on,
 and the world must send those keys):
 
   .widget add hp ring
@@ -1343,7 +1343,7 @@ have; .widget with no arguments prints the rest of the verbs.
 No GMCP? Bind what you can see.
 
 MCP (MOOs). LambdaMOO passes #$# to the core; MCP 2.1 lives in cores
-that implement it, not every stock LambdaCore. Use MCP? under Options →
+that implement it, not every stock LambdaCore. Use MCP under Options →
 Protocols (or .mcp). Status-update keys (the
 dns-org-hellmoo-status package some shards send): hp, maxhp, thirst,
 hunger, stress:
@@ -1407,7 +1407,7 @@ end
 TOPICS.mcp = function()
 	noteBlock("MCP (brief)",
 [[Mud Client Protocol uses in-band #$# messages (common on MOOs). Not the
-same as GMCP. Options → Protocols → Use MCP? (off by default).
+same as GMCP. Options → Protocols → Use MCP (off by default).
 Details sit under Options → Protocols → MCP.
 
   .mcp ask|status
@@ -1421,7 +1421,7 @@ end
 TOPICS.mxp = function()
 	noteBlock("MXP — clickable game text",
 [[Some worlds mark exits and items with MXP so a tap sends the command.
-Options → Protocols → Use MXP? (on by default). Reconnect
+Options → Protocols → Use MXP (on by default). Reconnect
 after changing. .mxp on|off. .mxp with no argument is status.
 
   .probe mxp     dumps a tappable sample here without waiting on the game
@@ -1446,10 +1446,10 @@ in plain language. .protocols enable turns on the offered-but-off
 switches. Reconnect when it says so (telnet options); OSC 8 does not
 need one.
 
-The switches live under Options → Protocols (Use GMCP? /
-Use MCP? / Use MXP?). MTTS, MSDP, MSSP and MCCP sit under Telnet.
-Use OSC 8? is Options → Window → Links.
-Some worlds mark room items with hashes that only resolve when Use GMCP?
+The switches live under Options → Protocols (Use GMCP /
+Use MCP / Use MXP). MTTS, MSDP, MSSP and MCCP sit under Telnet.
+Use OSC 8 is Options → Window → Links.
+Some worlds mark room items with hashes that only resolve when Use GMCP
 is on as well as OSC 8.]])
 end
 
@@ -1457,10 +1457,10 @@ TOPICS.stay_connected = function()
 	noteBlock("Staying connected",
 [[Options → Connection:
 
-  Auto Reconnect?          reconnect after a drop (default on)
-  Auto Reconnect Tries     hard limit on attempts (default 5)
-  Keep Wifi Alive?         hold a Wi-Fi lock while connected (not mobile data)
-  Keep CPU Awake?          leave on so .wait and triggers keep time with the
+  Auto reconnect          reconnect after a drop (default on)
+  Auto reconnect tries     hard limit on attempts (default 5)
+  Keep wifi alive         hold a Wi-Fi lock while connected (not mobile data)
+  Keep CPU awake          leave on so .wait and triggers keep time with the
                            screen off; off saves some battery
   Battery optimization…    open the system exemption flow
 
@@ -1468,11 +1468,11 @@ A one-shot battery dialog may appear while connected if the OS still
 optimizes BlowTorch. Connection duration shows on the ongoing
 notification and the launcher row.
 
-Persistent Connection? (Options → Connection) only changes how Auto
+Persistent connection (Options → Connection) only changes how Auto
 Reconnect waits for the network. It does not reconnect on its own, and
 it does not raise the try count.
 
-Use Keep CPU Awake, Keep Wifi Alive (on Wi-Fi) and battery exemption
+Use Keep CPU awake, Keep wifi alive (on Wi-Fi) and battery exemption
 when you leave the screen off mid-session.
 
 If the game looks frozen but the phone still has internet, type
@@ -1485,7 +1485,7 @@ TOPICS.disconnect_reconnect = function()
 [[  .disconnect   drop the current session (same as overflow Disconnect)
   .reconnect    connect again (same as overflow Reconnect)
 
-If Auto Reconnect is on, the client may try again on its own after a
+If Auto reconnect is on, the client may try again on its own after a
 drop (see .tutorial stay_connected). The ongoing notification and
 launcher row show connection duration.]])
 end
@@ -1564,11 +1564,11 @@ end
 
 TOPICS.options_cleanup = function()
 	noteBlock("Options layout",
-[[In-game Options groups settings under Program Settings, including:
+[[In-game Options groups settings under Program settings, including:
 
   Window    Text, Layout, Links, Input bar (Edit and Send)
   Display   orientation, fullscreen, NAWS, keep screen on
-  Typing    history, keep last, Grow Input Bar (.wrap),
+  Typing    history, keep last, Grow input bar (.wrap),
             Hyphenate long words (.hyphen; drawn, not sent),
             lowercase start (\\Look keeps capital),
             strip accents (.unaccent; usiądź → usiadz)
@@ -1579,11 +1579,11 @@ TOPICS.options_cleanup = function()
   Chat      unread mark, a line in the game window, notifications
   Sound     the bell, trigger sounds, quiet while you type
   Connection   encoding, logging, battery, reconnect, Wi-Fi,
-            Notification stack, Persistent Connection?
-  Protocols Use GMCP? / Use MCP? / Use MXP?, then GMCP, MCP, Telnet
+            Notification stack, Persistent connection
+  Protocols Use GMCP / Use MCP / Use MXP, then GMCP, MCP, Telnet
   Mapper    the built-in map
   Device    shake, light, battery, variables triggers can read
-  Files     storage access, Export / Import / Reset Settings
+  Files     storage access, Export / Import / Reset settings
 
 Plugin-specific pages (Button, Starter Tutorial, …) appear when that
 plugin is loaded. Prefer nested Manage modules… / Manage packages…
@@ -1600,11 +1600,11 @@ TOPICS.display = function()
 [[Options → Display:
 
   Orientation              Automatic / Landscape / Portrait
-  Keep Screen On?          stop the screen sleeping while connected
-  Use Fullscreen Window?   hide the notification bar
-  Terminal Width (NAWS)    columns reported to the server
-  Terminal Height (NAWS)   rows (maps / ANSI layout)
-  Show Terminal Size Tip?  one-time tip for new profiles
+  Keep screen on          stop the screen sleeping while connected
+  Use fullscreen window   hide the notification bar
+  Terminal width (NAWS)    columns reported to the server
+  Terminal height (NAWS)   rows (maps / ANSI layout)
+  Show terminal size tip  one-time tip for new profiles
 
 Toggle fullscreen without opening Options:
   .togglefullscreen
@@ -1612,14 +1612,14 @@ Toggle fullscreen without opening Options:
 NAWS tells the MUD your terminal size so maps and prompts fit. After
 changing width/height, some servers need a look or a reconnect.
 
-Options → Window → Text → Dim repeated lines? (off by default): a long identical
+Options → Window → Text → Dim repeated lines (off by default): a long identical
 line (the same room on look) paints dimmer. .dimrepeat on|off, lines N,
 strength N (higher is darker).
-Options → Window → Layout → Scroll dates? (off by default): while you are scrolled
+Options → Window → Layout → Scroll dates (off by default): while you are scrolled
 into history, a small day/time sits to the left of ⋮, and a mark to
 the right of the date shows where you are in the buffer. .when on|off.
 .when opacity N. .search 14:32 or 18 Aug jumps to that moment.
-Options → Window → Text → Newest text at top?: live output appears at the top.
+Options → Window → Text → Newest text at top: live output appears at the top.
 Options → Window → Text → Avoid buttons (off by default): prose
 wraps around the grid pad and floating buttons instead of drawing under
 them. Maps may break. .avoidbuttons letters (default) moves one character
@@ -1631,13 +1631,13 @@ the line does not fit beside the buttons, .width over 100 widens the
 canvas and you drag sideways.
 .avoidbuttons on|off. One button can stay a hole when that is off, or let
 text draw under it when that is on: Edit buttons, Advanced.
-Options → Window → Layout → Jump to the live edge when you send? (on by default):
+Options → Window → Layout → Jump to the live edge when you send (on by default):
 after you send a line, the window scrolls to the newest text. Incoming
 text near the live edge still snaps there. .jumpsend on|off.
-Options → Window → Layout → Android fling? (off by default): after you lift your
+Options → Window → Layout → Android fling (off by default): after you lift your
 finger the text coasts with the swipe, like a web page. Dragging stays
 1:1. Scroll sensitivity (50–500%) is off while this is on.
-Options → Window → Text → Light theme? (off by default): light paper and
+Options → Window → Text → Light theme (off by default): light paper and
 dark ink. .light on|off|1-5. Extra-text windows follow this window.
 Launcher, Options, mapper, chat and ⋮ stay dark.]])
 end
@@ -1880,15 +1880,15 @@ local TIPS = {
 	timer = [[.timer info name writes status in the window, including time added with 50s. .timer duration name 15 sets the length and restarts from full. .timer duration name 50s adds to the time left; -50s subtracts (floor 0). .timer dump writes that into the window. .timer play|pause|stop name.]],
 	wait = [[.wait 5s (or #wait 5m10s) pauses the rest of that line, then sends what follows. north;.wait 2s;south. #5/1s north sends north five times with a second between; the last copy has no extra wait. Units h/m/s/ms in any order; max 1h. .wait stop or #wait 0 cancels. .wait show / .wait info lists the queue. .wait change 1 60s retargets that row from now. The game still prints.]],
 	suggest = [[.suggest on offers words the game just used. After a space, the ghost can be the word that last followed that one. A name you are still typing still offers the whole phrase. .suggest forget <word> drops one. .suggest unpair / weight edit pairings.]],
-	jumpsend = [[.jumpsend on (the default) scrolls to the newest text after you send a line. Incoming text near the live edge still snaps there. .jumpsend off leaves you where you scrolled. Options → Window → Layout → Jump to the live edge when you send?.]],
+	jumpsend = [[.jumpsend on (the default) scrolls to the newest text after you send a line. Incoming text near the live edge still snaps there. .jumpsend off leaves you where you scrolled. Options → Window → Layout → Jump to the live edge when you send.]],
 	complete = [[Same as .suggest (older name).]],
 	suggestions = [[Same as .suggest.]],
-	wrap = [[.wrap on lets the input bar grow past one line. Separate from Options → Window → Text → Word Wrap? (game text). .hyphen on can then break a long word with a drawn hyphen when it does not fit the space left on the line. The game still receives the whole word.]],
-	hyphen = [[.hyphen on breaks a long input word with a drawn hyphen when it does not fit beside what is already on the line. A second copy of a long word breaks too. Send, copy and suggestions keep the whole word. .hyphen lang en|phone. .hyphen full on allows 2 letters before the hyphen; off needs 5. Needs .wrap on. Off by default. Options → Typing → Hyphenate long words?.]],
+	wrap = [[.wrap on lets the input bar grow past one line. Separate from Options → Window → Text → Word wrap (game text). .hyphen on can then break a long word with a drawn hyphen when it does not fit the space left on the line. The game still receives the whole word.]],
+	hyphen = [[.hyphen on breaks a long input word with a drawn hyphen when it does not fit beside what is already on the line. A second copy of a long word breaks too. Send, copy and suggestions keep the whole word. .hyphen lang en|phone. .hyphen full on allows 2 letters before the hyphen; off needs 5. Needs .wrap on. Off by default. Options → Typing → Hyphenate long words.]],
 	dimrepeat = [[.dimrepeat on paints a long identical line dimmer (same room on look). .dimrepeat lines N / strength N. Off by default.]],
-	light = [[.light on paints the game on light paper with dark ink. .light 1-5 picks the paper (1 grey … 5 near-white; 2 is the original). Ink darkens as the paper lightens. Colours stay; whites and light greys are darkened. Extra-text follows. Launcher, Options, mapper, chat and ⋮ stay dark. Options → Window → Text → Light theme?. Off by default.]],
-	when = [[.when on shows day and time to the left of ⋮ while you are in history. .when opacity N. .search 14:32 or 18 Aug jumps there. Options → Window → Layout → Scroll dates?. Off by default.]],
-	osc8 = [[.osc8 on|off. Worlds can mark words as links even when the words are not a URL. send: taps type a command; prompt: fills the input bar. Options → Window → Links → Use OSC 8?. .probe osc8 dumps a sample.]],
+	light = [[.light on paints the game on light paper with dark ink. .light 1-5 picks the paper (1 grey … 5 near-white; 2 is the original). Ink darkens as the paper lightens. Colours stay; whites and light greys are darkened. Extra-text follows. Launcher, Options, mapper, chat and ⋮ stay dark. Options → Window → Text → Light theme. Off by default.]],
+	when = [[.when on shows day and time to the left of ⋮ while you are in history. .when opacity N. .search 14:32 or 18 Aug jumps there. Options → Window → Layout → Scroll dates. Off by default.]],
+	osc8 = [[.osc8 on|off. Worlds can mark words as links even when the words are not a URL. send: taps type a command; prompt: fills the input bar. Options → Window → Links → Use OSC 8. .probe osc8 dumps a sample.]],
 	width = [[.width N is text canvas width as a percent of the screen (100 = fit). Over 100, drag sideways. .avoidbuttons on wraps that text around the grid pad and floating buttons (maps may break).]],
 	avoidbuttons = [[.avoidbuttons on wraps game text around the grid pad and floating buttons instead of drawing under them. .avoidbuttons letters|words chooses letter-by-letter (default) or whole words. .avoidbuttons sides|between chooses one solid hole (default) or letters in the gaps. What does not fit on that row is dropped. If the line does not fit beside the buttons, .width over 100 widens the canvas and you drag sideways. .avoidbuttons margin N adds pixels around every hole. Off by default — ASCII maps may break. Live while dragging a floating button. One button can stay a hole when that is off, or let text draw under it when that is on: Edit buttons → Advanced. Options → Window → Text → Avoid buttons.]],
 	font = [[.font N sets game font size (6–96). .font +2 / -2 steps from where you are.]],
@@ -1904,10 +1904,10 @@ local TIPS = {
 	kb = [[Same as .keyboard.]],
 	pick = [[.pick once: type .pick, put a prefix in the bar (fix  or fix $1 helmet), tap a word; the client sends fix helmet or fix iron helmet and the bar still holds the prefix. $1, $0 and $word are the picked word. .pick insert puts that line in the bar and sends nothing. .pick hold stays until .pick off. .pick hold insert adds the next word in the bar. During hold, a second finger cancels that pick so you can scroll. .pick button: swipe a tile then slide onto a word. .pick button insert and .pick button-double insert put the line in the bar. .pick loupe size N / zoom N, or Options → Window → Text.]],
 	map = [[.map open|close. Record rooms, find a path, walk it. .map alone is the full list.]],
-	gmcp = [[.gmcp status / modules / sniff. Out-of-band JSON from the world (vitals, room). Options → Protocols → Use GMCP?.]],
+	gmcp = [[.gmcp status / modules / sniff. Out-of-band JSON from the world (vitals, room). Options → Protocols → Use GMCP.]],
 	widget = [[.widget add hp ring, then .widget source hp gmcp Char.Vitals.hp Char.Vitals.maxhp. MCP: .widget source hp mcp hp maxhp. Regex on visible text: .widget source hp regex "HP: (\d+)/(\d+)". .widget ime hp stay|hide|overlay|pin. pin stays visible and does not rise with the keyboard. Long-press (~½s) edits (move/resize); tap leaves edit. .gauge is the same command.]],
 	gauge = [[Same as .widget.]],
-	mcp = [[.mcp status / packages. Older out-of-band protocol. Options → Protocols → Use MCP?.]],
+	mcp = [[.mcp status / packages. Older out-of-band protocol. Options → Protocols → Use MCP.]],
 	mxp = [[.mxp on|off. Tappable SEND, colours, SOUND/MUSIC. Options → Protocols. .probe mxp dumps a sample.]],
 	protocols = [[.protocols shows what this world offered vs what is on. .protocols enable turns on offered-but-off switches.]],
 	window = [[.window list / show|hide|create <slot>. Extra text panes (float or drawer).]],

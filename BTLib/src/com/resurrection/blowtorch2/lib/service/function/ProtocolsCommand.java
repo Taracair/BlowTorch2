@@ -91,7 +91,7 @@ public class ProtocolsCommand extends SpecialCommand {
 			return null;
 		}
 		if (!boolOpt(c, "use_msdp", false)) {
-			c.sendDataToWindow("\nMSDP is off — enable Use MSDP? under"
+			c.sendDataToWindow("\nMSDP is off — enable Use MSDP under"
 					+ " Options → Protocols → Telnet and reconnect.\n");
 			return null;
 		}
@@ -131,7 +131,7 @@ public class ProtocolsCommand extends SpecialCommand {
 		sb.append("Cached: ").append(data.msspStatusLine()).append("\n");
 		sb.append(data.dumpMssp());
 		if (!on) {
-			sb.append("(Enable Use MSSP? and reconnect to receive server listing data.)\n");
+			sb.append("(Enable Use MSSP and reconnect to receive server listing data.)\n");
 		}
 		c.sendDataToWindow(sb.toString());
 		return null;
@@ -153,7 +153,7 @@ public class ProtocolsCommand extends SpecialCommand {
 		sb.append("Cached: ").append(data.msdpStatusLine()).append("\n");
 		sb.append(data.dumpMsdp());
 		if (!on) {
-			sb.append("(Enable Use MSDP? and reconnect to receive variables.)\n");
+			sb.append("(Enable Use MSDP and reconnect to receive variables.)\n");
 		}
 		c.sendDataToWindow(sb.toString());
 		return null;

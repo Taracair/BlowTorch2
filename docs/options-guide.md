@@ -1,21 +1,21 @@
 # Options (session)
 
-In-game **Options** dialog groups (Program Settings). A search field at the
+In-game **Options** dialog groups (Program settings). A search field at the
 bottom of Options filters as you type; tap a result to jump there and flash the matching row. A checkbox or a number on the hit changes that option without opening the page.
 
 | Group | Purpose |
 |-------|---------|
 | **Window** | Drill in: **Text** (font, colours, wrap, light theme, timestamps, loupes, **Avoid buttons**), **Layout** (padding, scrolling, the keyboard, the ⋮ button), **Links**, **Input bar** (Edit and Send) |
 | **Display** | Orientation, keep screen on, fullscreen, NAWS width/height, terminal size tip |
-| **Typing** | The input bar: history, keep last, **Grow Input Bar?** / `.wrap`, lowercase start, strip accents, hyphenation, Up matching the bar. Hardware keys are Typing → Hardware keyboard. Edit and Send are under Window → Input bar |
+| **Typing** | The input bar: history, keep last, **Grow input bar** / `.wrap`, lowercase start, strip accents, hyphenation, Up matching the bar. Hardware keys are Typing → Hardware keyboard. Edit and Send are under Window → Input bar |
 | **Suggestions** | Words the game just used. Four section titles stay on that page |
 | **Gestures** | Screen-wide swipes on the game text (`.gesture`) |
 | **Panes** | Extra text windows, gauges, the prompt line, floating buttons |
 | **Chat** | Unread mark on ⋮, a line in the game window, Android notifications, keep-at-most-N messages |
 | **Sound** | The bell, trigger sounds, and silence while you type |
 | **Connection** | Reconnect, Wi-Fi, encoding, echo, the session log, persistent connection |
-| **Protocols** | **Use GMCP? / Use MCP? / Use MXP?** and Debug Telnet on the page; **GMCP**, **MCP**, and **Telnet** drill in |
-| **Mapper** | Enable, follow, float, opacity, recording, path auto-send, Use GMCP Room Sync, **Configure Room Sync…**. Regex, toolbar, levels, and move effects sit at the bottom |
+| **Protocols** | **Use GMCP / Use MCP / Use MXP** and Debug telnet on the page; **GMCP**, **MCP**, and **Telnet** drill in |
+| **Mapper** | Enable, follow, float, opacity, recording, path auto-send, Use GMCP room sync, **Configure room sync…**. Regex, toolbar, levels, and move effects sit at the bottom |
 | **Device** | Shake, light, battery, and the variables triggers can read |
 | **Files** | Import, export, reset, and where settings files go |
 
@@ -29,8 +29,8 @@ Under **Options → Panes → Extra text windows**:
 
 | Option | Notes |
 |--------|--------|
-| **Enable Extra Text Windows?** | Master switch for overlays (slot definitions kept when off) |
-| **Manage windows…** | List / add / delete / edit name, title, mode (`drawer_top` or `float`), height, opacity, **scroll speed**, **show title bar**, **show resize grip ◢** and **close button ✕** (floating only, all on by default; hiding the bar or the grip keeps the window draggable and resizable), visibility, **GMCP modules** (checkboxes + advanced CSV). Warns if Use GMCP? is off. |
+| **Enable extra text windows** | Master switch for overlays (slot definitions kept when off) |
+| **Manage windows…** | List / add / delete / edit name, title, mode (`drawer_top` or `float`), height, opacity, **scroll speed**, **show title bar**, **show resize grip ◢** and **close button ✕** (floating only, all on by default; hiding the bar or the grip keeps the window draggable and resizable), visibility, **GMCP modules** (checkboxes + advanced CSV). Warns if Use GMCP is off. |
 | **Windows JSON** | Advanced: raw JSON array of slots (prefer Manage windows…) |
 
 Slot **name** is the public id shared with gag/replace retarget, Lua
@@ -45,7 +45,7 @@ Changing it applies immediately; you do not have to reopen the window.
 
 **GMCP routes:** in Manage windows, pick modules (or advanced CSV e.g. `Char.Vitals, Comm.*`).
 Inbound packets for those modules appear as `[GMCP] …` in that pane and are
-**not** also echoed into main when **Show GMCP in game window?** is on. Optional
+**not** also echoed into main when **Show GMCP in game window** is on. Optional
 custom formatting still uses a `%Module` literal trigger + `NoteToWindow`
 (see user-manual). In-band MUD text is separate — gag it if needed.
 
@@ -60,7 +60,7 @@ Under **Options → Panes → Widgets**:
 `.widget` (and `.gauge`) is the typed command list — see the user manual.
 Typical first pair: `.widget add hp ring` then `.widget source hp gmcp Char.Vitals.hp Char.Vitals.maxhp`.
 No GMCP? `.widget source hp mcp hp maxhp`, Set Variable then `.widget source hp var hp maxhp`, or `.widget source hp regex "HP: (\\d+)/(\\d+)"`.
-GMCP sources need **Use GMCP?** on (off for new worlds). MXP `<GAUGE>` does not create a widget.
+GMCP sources need **Use GMCP** on (off for new worlds). MXP `<GAUGE>` does not create a widget.
 
 ## Chat
 
@@ -80,34 +80,34 @@ Default for import/export, backups, launcher lists, session logs, maps, and app/
 
 ```text
 /storage/emulated/0/BlowTorch/
-  settings/       # session Import/Export Settings (default)
+  settings/       # session Import/Export settings (default)
   backups/        # launcher Backup All Settings
   launcher/       # server list export/import
   maps/           # Mapper JSON maps (.map export / autosave)
   session_logs/   # incremental game .txt logs
-  logs/           # blowtorch2.log (errors), gmcp.log (when Log GMCP? is on)
+  logs/           # blowtorch2.log (errors), gmcp.log (when Log GMCP is on)
 ```
 
 `gmcp.log` is a separate file on purpose: a busy world sends GMCP constantly,
 and mixing it into `blowtorch2.log` used to push the crash history out of the
 file you actually want after a crash. Both rotate at 2 MB.
 
-On Android 11+ this needs **All files access** once: **Options → Files → Manage Storage Access** (opens the system permission screen). Without it the app falls back to `Android/data/…/files/BlowTorch/` with the same subfolders.
+On Android 11+ this needs **All files access** once: **Options → Files → Manage storage access** (opens the system permission screen). Without it the app falls back to `Android/data/…/files/BlowTorch/` with the same subfolders.
 
 ## GMCP
 
-GMCP is an optional structured out-of-band channel (telnet option 201). **Use GMCP?**
+GMCP is an optional structured out-of-band channel (telnet option 201). **Use GMCP**
 starts **off** for new worlds (existing profiles that never saved the key keep it on).
 Enable it under Options → Protocols. Use **Manage modules…** (under Options → Protocols → GMCP) to pick what goes in
 `Core.Supports.Set` (built-in, seen this session, catalog). Nothing auto-enables
-from traffic. **Supports String (advanced)** is the raw list if you prefer editing
-it by hand. **Log GMCP?** writes the handshake and every packet to
+from traffic. **Supports string (advanced)** is the raw list if you prefer editing
+it by hand. **Log GMCP** writes the handshake and every packet to
 `/BlowTorch/logs/gmcp.log` (and to the session log when that is enabled). This
 is the reliable way to find out what a world really sends — text copied out of
 the game window can pick up escaping on the way and is not proof of what was on
 the wire. Passwords in `Char.Login.Credentials` are redacted before writing.
-**Suggest modules when seen?** (off by default) can toast when the server sends a
-module you have not enabled. **Show GMCP in game window?** (or `.gmcp feed on`)
+**Suggest modules when seen** (off by default) can toast when the server sends a
+module you have not enabled. **Show GMCP in game window** (or `.gmcp feed on`)
 echoes live IN/OUT packets in the mud window — noisy, but the fastest way to see
 what your MUD actually sends. `.gmcp sniff on` prints the absolute path in-game;
 Overflow → Crash report → Show log to view. Dot helpers: `.gmcp ask`,
@@ -125,18 +125,18 @@ persistent connection).
 ## MCP
 
 Mud Client Protocol — in-band `#$#` messages, used by a number of MOOs.
-**Not** the same as GMCP. **Use MCP?** under **Options → Protocols**. Details under **Options → Protocols → MCP**. All advanced
+**Not** the same as GMCP. **Use MCP** under **Options → Protocols**. Details under **Options → Protocols → MCP**. All advanced
 flags default off except omit-from-output (hides `#$#` even when Use is off) and auto-negotiate:
 
 | Option | Default | Notes |
 |--------|---------|--------|
-| **Use MCP?** | off | Handshake + package negotiate |
+| **Use MCP** | off | Handshake + package negotiate |
 | **Manage packages…** | — | Checkbox UI for `mcp-negotiate-can` |
-| **Packages String (advanced)** | negotiate + hellmoo + simpleedit + displayurl + ping + cord + vmoo | Raw list |
-| **Log MCP?** | off | Session log + logcat; also `.mcp sniff`. Still logs when Use MCP? is off |
-| **Show MCP in game window?** | off | Also `.mcp feed` |
-| **Omit MCP lines from output?** | on | Hide `#$#` from scrollback even when Use MCP? is off |
-| **Auto-negotiate packages?** | on | Send can/end after `#$#mcp` |
+| **Packages string (advanced)** | negotiate + hellmoo + simpleedit + displayurl + ping + cord + vmoo | Raw list |
+| **Log MCP** | off | Session log + logcat; also `.mcp sniff`. Still logs when Use MCP is off |
+| **Show MCP in game window** | off | Also `.mcp feed` |
+| **Omit MCP lines from output** | on | Hide `#$#` from scrollback even when Use MCP is off |
+| **Auto-negotiate packages** | on | Send can/end after `#$#mcp` |
 
 Native handlers: **dns-org-hellmoo-status** (`.mcp vitals`), **simpleedit** (edit dialog),
 **displayurl** (open browser), **ping** (auto-reply), **mcp-cord**, **vmoo-client**.
@@ -145,7 +145,7 @@ Helpers: `.mcp ask`, `.mcp cord …`, `.mcp ping`, `.mcp client`, `.mcp send`.
 
 ## Protocols and Telnet
 
-**Use GMCP? / Use MCP? / Use MXP?** sit together under **Options → Protocols**. `.protocols` reports what this world offered versus what is on; `.protocols enable` turns on offered-but-off switches.
+**Use GMCP / Use MCP / Use MXP** sit together under **Options → Protocols**. `.protocols` reports what this world offered versus what is on; `.protocols enable` turns on offered-but-off switches.
 
 **MTTS, MSDP, MSSP and MCCP** sit under **Options → Protocols → Telnet**. **MTTS and MCCP
 are on by default; MSDP and MSSP are off** — enable those only if a MUD needs
@@ -153,13 +153,13 @@ them. Reconnect after changing any of these:
 
 | Option | Default | What it does |
 |--------|---------|----------------|
-| **Use MTTS?** | **on** | TTYPE always follows [MTTS](https://mudstandards.org/mud/mtts): name → `ANSI-256COLOR` (or `ANSI` if off) → `MTTS <bits>`. On = bits **269** (ANSI+UTF-8+256+truecolor); off = bits **1** (ANSI only). Reconnect after changing. |
-| **Use MSDP?** | off | Out-of-band variables (option 69). Two-way, unlike MSSP: most servers send nothing until you ask, so use `.msdp list`, then `.msdp send <var>` or `.msdp report <var>`. `.msdp` alone dumps the cache |
-| **Use MSSP?** | off | Server listing/status (option 70); dump with `.mssp` |
-| **Use MCCP?** | **on** | MUD Client Compression Protocol v2 (option 86). Saves bandwidth and is invisible when it works. If decompression fails, the client says so, drops compression for that connection and reconnects once without it — one shot, not a reconnect loop. Turn it off for a server whose compression misbehaves |
-| **Use MXP?** | **on** | Under **Protocols**, not Telnet. MUD eXtension Protocol (option 91). Clickable SEND / menus / EXPIRE, colours, SOUND/MUSIC (local file or `http(s)` `U=`, same player as Client.Media). No images, no `SCRIPT`/`RELOCATE`. MXP `GAUGE` writes session variables and does not mint a `.widget`. Reconnect after changing. `.mxp on\|off`. `.probe mxp` dumps a sample |
-| **Log MXP?** | off | Handshake notes in the session log and logcat |
-| **Show MXP in game window?** | off | Echo parsed MXP into the game window (debug) |
+| **Use MTTS** | **on** | TTYPE always follows [MTTS](https://mudstandards.org/mud/mtts): name → `ANSI-256COLOR` (or `ANSI` if off) → `MTTS <bits>`. On = bits **269** (ANSI+UTF-8+256+truecolor); off = bits **1** (ANSI only). Reconnect after changing. |
+| **Use MSDP** | off | Out-of-band variables (option 69). Two-way, unlike MSSP: most servers send nothing until you ask, so use `.msdp list`, then `.msdp send <var>` or `.msdp report <var>`. `.msdp` alone dumps the cache |
+| **Use MSSP** | off | Server listing/status (option 70); dump with `.mssp` |
+| **Use MCCP** | **on** | MUD Client Compression Protocol v2 (option 86). Saves bandwidth and is invisible when it works. If decompression fails, the client says so, drops compression for that connection and reconnects once without it — one shot, not a reconnect loop. Turn it off for a server whose compression misbehaves |
+| **Use MXP** | **on** | Under **Protocols**, not Telnet. MUD eXtension Protocol (option 91). Clickable SEND / menus / EXPIRE, colours, SOUND/MUSIC (local file or `http(s)` `U=`, same player as Client.Media). No images, no `SCRIPT`/`RELOCATE`. MXP `GAUGE` writes session variables and does not mint a `.widget`. Reconnect after changing. `.mxp on\|off`. `.probe mxp` dumps a sample |
+| **Log MXP** | off | Handshake notes in the session log and logcat |
+| **Show MXP in game window** | off | Echo parsed MXP into the game window (debug) |
 
 When one is off, BlowTorch answers `DONT` so the server should not send that
 channel. Parse errors never disconnect — the packet is ignored.
@@ -173,12 +173,12 @@ echoing back, or on a disconnect. `.echo on` / `.echo off` is the manual
 override for a server that takes echo and never returns it, and the next change
 from the server wins over the command.
 
-Not the same as **Options → Connection → Local Echo?**, which decides whether your
+Not the same as **Options → Connection → Local echo**, which decides whether your
 own commands are printed into the game window at all.
 
 ## Mapper
 
-Session group **Options → Mapper** (also overflow → **Map** / `.map`). Policy, match by room number, absolute coordinates, auto-grow, and create-exit neighbors are edited in **Configure Room Sync…**. They are not separate rows.
+Session group **Options → Mapper** (also overflow → **Map** / `.map`). Policy, match by room number, absolute coordinates, auto-grow, and create-exit neighbors are edited in **Configure room sync…**. They are not separate rows.
 
 | Option | Notes |
 |--------|--------|
@@ -189,19 +189,19 @@ Session group **Options → Mapper** (also overflow → **Map** / `.map`). Polic
 | **Follow player** | Camera tracks current room |
 | **Path auto-send** | If on, `.map goto` sends the path; if off, prints only |
 | **Use GMCP Room** | Sync from `Room.*` when GMCP is on (independent of Record/Draw) |
-| **Configure Room Sync…** | Auto-grow, match by `num`, absolute coords (off by default), create exits |
-| **GMCP: Auto-grow map?** | Create rooms/exits from Room.Info; off = follow existing by number only |
-| **GMCP: Match by room number?** | Prefer `num`/`id`/`vnum` as tile identity. Leave on where the world sends one — it is the only stable identity there is. With it off, or on a world that sends no room number, the mapper falls back to the tile the walk points at, which is reliable for walking but cannot recognise a room you arrive at some other way |
-| **GMCP: Use absolute coordinates?** | Place at x,y only when ≤1 cell away; off = grow beside previous |
-| **GMCP: Create exit neighbors?** | Create/link missing exits; vnum stubs until visited; never deletes exits |
+| **Configure room sync…** | Auto-grow, match by `num`, absolute coords (off by default), create exits |
+| **GMCP: auto-grow map** | Create rooms/exits from Room.Info; off = follow existing by number only |
+| **GMCP: match by room number** | Prefer `num`/`id`/`vnum` as tile identity. Leave on where the world sends one — it is the only stable identity there is. With it off, or on a world that sends no room number, the mapper falls back to the tile the walk points at, which is reliable for walking but cannot recognise a room you arrive at some other way |
+| **GMCP: use absolute coordinates** | Place at x,y only when ≤1 cell away; off = grow beside previous |
+| **GMCP: create exit neighbors** | Create/link missing exits; vnum stubs until visited; never deletes exits |
 | **Auto reverse links** | Suggest opposite exits when linking |
-| **Accept One-Way Specials?** | ON = recording `out`/`enter` always makes a new tile. OFF (default) = if exactly one room already leads into Here, link the special back there. Also **Build → 1-way** |
-| **Level-Up Commands (CSV)** | Moves that go to the floor above (`u,up,climb,ascend` default): while recording, and when a new room arrives after one from the game text or GMCP without z. Clear Up+Down to never auto-create levels |
-| **Level-Down Commands (CSV)** | Moves that go to the floor below (`d,down,descend` default), same rules |
+| **Accept one-way specials** | ON = recording `out`/`enter` always makes a new tile. OFF (default) = if exactly one room already leads into Here, link the special back there. Also **Build → 1-way** |
+| **Level-up commands (CSV)** | Moves that go to the floor above (`u,up,climb,ascend` default): while recording, and when a new room arrives after one from the game text or GMCP without z. Clear Up+Down to never auto-create levels |
+| **Level-down commands (CSV)** | Moves that go to the floor below (`d,down,descend` default), same rules |
 | **Toolbar actions** | Legacy CSV (still stored); map chrome uses the **Nav / Floors / Edit / Map / View** radial chips instead of the bottom strip |
-| **Capture Title Regex** | Regex for `.map capture` and the Capture dialog title field (`mapper_capture_title_regex`). Group 1 when present; else whole match. Default: `^([A-Z].*)$` |
-| **Capture Exits Regex** | Regex for exits field (`mapper_capture_exits_regex`). A group named `exits` when present, else group 1 (e.g. after `Exits:`); a group named `move` is the direction walked. Default: `(?i)exits?:\s*(.*)` |
-| **Capture Room ID Regex** | For worlds without GMCP (`mapper_capture_id_regex`). A matching line (group 1 = unique room id) maps the room from text, using the two regexes above for the lines after it. Empty = off (default). Leave Record off while it is set |
+| **Capture title regex** | Regex for `.map capture` and the Capture dialog title field (`mapper_capture_title_regex`). Group 1 when present; else whole match. Default: `^([A-Z].*)$` |
+| **Capture exits regex** | Regex for exits field (`mapper_capture_exits_regex`). A group named `exits` when present, else group 1 (e.g. after `Exits:`); a group named `move` is the direction walked. Default: `(?i)exits?:\s*(.*)` |
+| **Capture room ID regex** | For worlds without GMCP (`mapper_capture_id_regex`). A matching line (group 1 = unique room id) maps the room from text, using the two regexes above for the lines after it. Empty = off (default). Leave Record off while it is set |
 
 Maps are stored as JSON under `/BlowTorch/maps/`. See Help → Mapper for Browse|Edit,
 **Nav/Floors/Build/File** radials, Draw/Links/Paths, tile-anchored levels (List
@@ -212,14 +212,14 @@ patterns.
 
 ## Bold from the world
 
-**Options → Window → Text → Heavier MUD bold (SGR 1)?** is off by default. When on, a world `[1m` still uses the bright palette and also redraws heavier (the same overlay as trigger Color Bold). Glyphs can spill; bold can look messy.
+**Options → Window → Text → Heavier MUD bold (SGR 1)** is off by default. When on, a world `[1m` still uses the bright palette and also redraws heavier (the same overlay as trigger Color Bold). Glyphs can spill; bold can look messy.
 
 ## Session log
 
-- Enable: **Options → Connection → Log Session to File?**
+- Enable: **Options → Connection → Log session to file**
 - Blank directory = `/BlowTorch/session_logs/`. Use **Browse…** for SAF or an absolute path.
 - Incremental plain text of **incoming game output** (ANSI stripped). Tick
-  **Include Local Echo in Session Log?** to also append what Local Echo paints
+  **Include local echo in session log** to also append what Local echo paints
   in the window (what you typed and saw locally). Passwords stay out while the
   server is echoing. Off by default.
 - Files are named `{profile}_{yyyy-MM-dd}.txt` (one file per world per local
@@ -231,9 +231,9 @@ patterns.
 - Disconnect writes `client disconnected at HH:mm:ss`; connect writes
   `client connected at HH:mm:ss`. Local midnight while still connected rolls
   into the next day's file.
-- **Log MCP? / Log GMCP? / Log MXP?** write protocol traces into that same
+- **Log MCP / Log GMCP / Log MXP** write protocol traces into that same
   file as `--- HH:mm:ss MCP IN … ---` (and GMCP/MXP). MCP is recorded even
-  when Use MCP? is off (Omit still hides `#$#` from the game window). GMCP
+  when Use MCP is off (Omit still hides `#$#` from the game window). GMCP
   also has `logs/gmcp.log`.
 - Tip: check the `client connected at … → /path/...` marker at the top of a new
   day's file so you open the log that is actually being written (do not edit that
@@ -241,8 +241,8 @@ patterns.
 
 ## Background connection / battery
 
-- **Keep Wifi Alive?** (Connection) holds a Wi‑Fi lock while connected (`WIFI_MODE_FULL_HIGH_PERF`). Does nothing on mobile data.
-- **Keep CPU Awake?** (Connection, default on) holds a partial CPU wake lock while this world is connected, handshaking, or waiting to reconnect. Off saves some battery, but `.wait`, triggers and timers may not fire on time with the screen off. Other worlds that still have it on keep the lock. The duration ticker does not drop that lock.
+- **Keep wifi alive** (Connection) holds a Wi‑Fi lock while connected (`WIFI_MODE_FULL_HIGH_PERF`). Does nothing on mobile data.
+- **Keep CPU awake** (Connection, default on) holds a partial CPU wake lock while this world is connected, handshaking, or waiting to reconnect. Off saves some battery, but `.wait`, triggers and timers may not fire on time with the screen off. Other worlds that still have it on keep the lock. The duration ticker does not drop that lock.
 - **Notification stack** (Connection, default **One stack**) puts the connection, trigger alerts and chat in one shade group. **Separate bars** gives connection, alerts and chat each their own bar. With several worlds open, the world you are in decides. A trigger set to **Spawn new** stays on its own bar either way. The group header goes away when that stack is empty. The connection row is not the header, so its server buttons stay on the expanded notification.
 - **Battery optimization…** opens the system exemption flow; a one-shot dialog
   also appears when you are connected if BlowTorch is still battery-optimized.
@@ -295,19 +295,19 @@ From the input bar the same ground is `.sensor` (`caps`, `<reading> <command>`,
   the input bar on the other side. Top corners sit under the status bar and
   do not rise with the keyboard. The editor strip (Undo / Done) follows; the
   jump-to-live chevron stays bottom-right.
-- **Overflow button opacity (%)** / **Overflow button background?** /
-  **Overflow button ring?** — how that **⋮** is drawn. Fade it down when it
+- **Overflow button opacity (%)** / **Overflow button background** /
+  **Overflow button ring** — how that **⋮** is drawn. Fade it down when it
   sits over text you want to read, drop the disc to uncover what is behind it,
   or keep a ring with no fill. Opacity stops at 15% on purpose: the button
   keeps its whole 48dp tap area however faint it looks, and an invisible ⋮ is
   a corner of the screen that quietly eats taps.
-- **Persistent Connection?** (Options → Connection) — only with **Auto Reconnect** on: after a
+- **Persistent connection** (Options → Connection) — only with **Auto reconnect** on: after a
   brief network loss wait for connectivity before retrying, and treat a
   peer close as a flap. Does not retry on its own, and does not change the
-  **Auto Reconnect Tries** number.
-- **Export Settings** / **Import Settings** (Options → Files) — setup and migration jobs rather
+  **Auto reconnect tries** number.
+- **Export settings** / **Import settings** (Options → Files) — setup and migration jobs rather
   than things you reach for mid-session; they sit beside the storage settings
-  they depend on. **Reset Settings** is here too (throws away this world's
+  they depend on. **Reset settings** is here too (throws away this world's
   settings after a confirm).
 
 ## Avoid buttons
@@ -316,7 +316,7 @@ Under **Options → Window → Text → Avoid buttons**. Off by default. ASCII m
 
 | Option | Default | Notes |
 |--------|---------|--------|
-| **Wrap around buttons?** | off | Game text wraps around the grid pad and floating buttons instead of drawing under them. `.avoidbuttons on\|off` |
+| **Wrap around buttons** | off | Game text wraps around the grid pad and floating buttons instead of drawing under them. `.avoidbuttons on\|off` |
 | **Flow** | Sides | Sides is one solid hole. Between puts letters in the gaps. The strip past the rightmost button is unused only when the row has two separate groups; buttons that touch are one group, so a left-hand pad still has the page beside it. What does not fit on that row is dropped. If the line does not fit beside the buttons, `.width` over 100 widens the canvas and you drag sideways. `.avoidbuttons sides` or `between` |
 | **Break** | Letters | One character at a time, or a whole word kept on one side. `.avoidbuttons letters` or `words` |
 | **Margin (px)** | 0 | Extra pixels around every button hole (0–200). `.avoidbuttons margin N`. On a button's Advanced tab, Extra margin is added on top, and that button can stay a hole when this is off, or let text draw under it when this is on |
@@ -366,9 +366,9 @@ list but not deleted.
 
 ## Storage
 
-- **Manage Storage Access** grants All files access and creates the `/BlowTorch/` tree.
-- **Default Settings Directory** (Files): blank = `/BlowTorch/settings/`.
-- **Export Settings** / **Import Settings** (Files): SAF pickers plus default-directory actions.
+- **Manage storage access** grants All files access and creates the `/BlowTorch/` tree.
+- **Default settings directory** (Files): blank = `/BlowTorch/settings/`.
+- **Export settings** / **Import settings** (Files): SAF pickers plus default-directory actions.
 - Launcher **Export Server List** / **Backup All Settings** use `/BlowTorch/launcher/` and `/BlowTorch/backups/`, with SAF **Choose location…** as an alternative.
 - `.settings` from the input bar is the no-cable route to the `.bak` copy kept beside this world's settings file in private app storage, refreshed on every save: `.settings` names the file and the date and size of the kept copy, `.settings backup` saves now and refreshes it, `.settings restore` puts it back and reloads. For a copy you can move off the phone, use Export or the launcher's **Backup All Settings** instead.
 
@@ -428,26 +428,26 @@ Five of these are Options → Typing → Hardware keyboard. They are stored with
 - **Keep Ctrl editing keys** (default on) — Ctrl editing keys keep editing the bar. A shortcut on that chord runs when this is off. Example: Ctrl+Left moves back one word. Off, a shortcut on Ctrl+Left runs instead.
 - **Up finds a command that starts with what you typed** (default off) — Options → Typing, not Hardware keyboard. Off, Up and Down step through every command, even when the bar says `ki`. On, they stay on commands that start with the bar. `.prefix` with no argument prints on or off. Example: `.prefix on`, then type `ki` and Up finds `kill goblin`. The up and down on the Edit strip follow the same switch.
 
-A shortcut has no action list. The tap line is the command. `.kb flush` sends the bar. `.kb clear` empties it. `.clearbar` is one Escape press: a recalled line puts the draft back, any other text clears the bar, and an empty bar hides the keyboard. `.stepback` sends the reverse of the last number-pad walk. Scrolling the window from a shortcut is `.scrollv 10` (toward the text that was above) and `.scrollh 10` (to the right). `.scrollnew` jumps to the newest text. The caret moves with `.kb start` and `.kb end`. A shortcut's Local echo, on, prints that key's line even when Local Echo? is off. Off, that key does not print the line.
+A shortcut has no action list. The tap line is the command. `.kb flush` sends the bar. `.kb clear` empties it. `.clearbar` is one Escape press: a recalled line puts the draft back, any other text clears the bar, and an empty bar hides the keyboard. `.stepback` sends the reverse of the last number-pad walk. Scrolling the window from a shortcut is `.scrollv 10` (toward the text that was above) and `.scrollh 10` (to the right). `.scrollnew` jumps to the newest text. The caret moves with `.kb start` and `.kb end`. A shortcut's Local echo, on, prints that key's line even when Local echo is off. Off, that key does not print the line.
 
 ## Input bar growth
 
-- **Options → Typing → Grow Input Bar?** (default on) — when off, the input field stays a single non-growing line.
-- Dot command: `.wrap on` / `.wrap off` (no args prints status). Distinct from **Word Wrap?** (game text wrapping).
-- **Hyphenate long words?** (default off) — with Grow on, a word that does not fit the space left on the line breaks with a drawn hyphen, including a second long word that would otherwise move down whole. Send, copy and suggestions still see the whole word. **Hyphenation language** chooses the break rules for that hyphen. English is the default. Phone language follows the phone when rules for it are built in, otherwise English. **Hyphenate more often?** allows 2 letters before the hyphen; off needs 5. `.hyphen on|off`, `.hyphen lang en|phone`, `.hyphen full on|off`. The break uses the width already left of Edit and Send. A password line does not break.
+- **Options → Typing → Grow input bar** (default on) — when off, the input field stays a single non-growing line.
+- Dot command: `.wrap on` / `.wrap off` (no args prints status). Distinct from **Word wrap** (game text wrapping).
+- **Hyphenate long words** (default off) — with Grow on, a word that does not fit the space left on the line breaks with a drawn hyphen, including a second long word that would otherwise move down whole. Send, copy and suggestions still see the whole word. **Hyphenation language** chooses the break rules for that hyphen. English is the default. Phone language follows the phone when rules for it are built in, otherwise English. **Hyphenate more often** allows 2 letters before the hyphen; off needs 5. `.hyphen on|off`, `.hyphen lang en|phone`, `.hyphen full on|off`. The break uses the width already left of Edit and Send. A password line does not break.
 - **Global gestures:** Options → Gestures. `.gesture` prints the mode. `.gesture mode classic|1|2|both`, `.gesture scroll two|hold|off` (refused in Classic and Two fingers, the same as the grey row), `.gesture edit`, `.gesture show on|off`, `.gesture preview on|off`. **A direction with no command scrolls with that finger** is off by default (also ⋮ → Gesture mode): the finger that moved scrolls in Two fingers, and in Both unless Scrolling is With two fingers. `.editbuttons` opens Edit buttons. Classic (the default) is unchanged: one finger scrolls, two fingers copy.
 - **Dim repeated lines:** `.dimrepeat on|off`, `.dimrepeat lines N` (how many recent long lines stay in memory, default 12), `.dimrepeat strength N` (10–90, default 50 = half as bright; higher is darker). Also Options → Window → Text.
 - **Light theme:** `.light on|off|toggle|1-5|shade N`. Five papers (1 grey … 5 near-white; 2 is the original). Ink darkens as the paper lightens. Game colours stay; whites and light greys are darkened. Extra-text follows. Launcher, Options, mapper, chat and ⋮ stay dark. Off by default. Also Options → Window → Text.
-- **Use OSC 8?:** `.osc8 on|off` (default on). Worlds can mark words as links even when the words are not a URL. Mudlet-style `send:` taps type a command; `prompt:` fills the input bar. Independent of **Enable Hyperlinks?** (that one is regex linkify of `http` / `www.` / bare domains). Hold where several tappable words sit close together (OSC 8, MXP, or a Tappable Word trigger) and a small loupe appears so you can slide to the one you meant. `.probe osc8` dumps a tappable sample without a MUD.
+- **Use OSC 8:** `.osc8 on|off` (default on). Worlds can mark words as links even when the words are not a URL. Mudlet-style `send:` taps type a command; `prompt:` fills the input bar. Independent of **Enable hyperlinks** (that one is regex linkify of `http` / `www.` / bare domains). Hold where several tappable words sit close together (OSC 8, MXP, or a Tappable Word trigger) and a small loupe appears so you can slide to the one you meant. `.probe osc8` dumps a tappable sample without a MUD.
 - **Pick loupe:** `.pick loupe` prints size and zoom. `.pick loupe size N` (50–200, default 118) and `.pick loupe zoom N` (150–350, 200 = 2×). Also Options → Window → Text. During `.pick hold`, a second finger cancels that pick so you can scroll (two fingers with pick off still copy). Bar prefix: `fix ` appends the word; `fix $1 helmet` plus pick `iron` sends `fix iron helmet` (`$1` / `$0` / `$word`). `.pick insert` (also `hold insert`, `button insert`, `button-double insert`) puts that line in the bar and sends nothing.
 - **Copy loupe:** `.copy` / `.copy loupe` prints size and zoom. `.copy loupe size N` (50–200, default 118) and `.copy loupe zoom N` (150–350, 200 = 2×). Also Options → Window → Text. Copy, swap ends, close, and new trigger sit outside the circle. With **Text width** over 100, dragging the magnifier to the right or left edge pans the canvas.
 - **`.protocols`** — what this world offered vs what is on. `.protocols enable` turns on offered-but-off switches (reconnect when it says so).
 - **`.options`** — opens the Options screen, same as ⋮. Put it on a button.
 - **`.widget` / `.gauge`** — overlay HP/mana/timer gauges. Options → Panes → Widgets. See the user manual.
 - **`.buttonopacity` / `.buttonsopacity`** — force every tile opaque until `restore`. Edit buttons pauses a 0% override so the pad is visible.
-- **Edit / Send:** side-by-side when both are shown (Options → Window → Input bar → Show Edit/Send button?).
-- **Show Edit button?** — `.editbutton on|off` · tools strip `.editpanel on|off`
-- **Show Send button?** — `.sendbutton on|off` · or keyboard Send / `.kb flush`
+- **Edit / Send:** side-by-side when both are shown (Options → Window → Input bar → Show Edit button / Show Send button).
+- **Show Edit button** — `.editbutton on|off` · tools strip `.editpanel on|off`
+- **Show Send button** — `.sendbutton on|off` · or keyboard Send / `.kb flush`
 
 ## Lowercase start of sent commands
 

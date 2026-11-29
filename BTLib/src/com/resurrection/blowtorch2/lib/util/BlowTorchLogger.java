@@ -269,7 +269,7 @@ public final class BlowTorchLogger {
 		android.util.Log.e(TAG, "[" + source + "] " + plain);
 	}
 
-	/** Where "Log GMCP?" writes. Separate file, see {@link #logGmcpTrace}. */
+	/** Where "Log GMCP" writes. Separate file, see {@link #logGmcpTrace}. */
 	public static File getGmcpLogFile(Context context) {
 		return new File(getLogDirectory(context), GMCP_LOG_FILE);
 	}

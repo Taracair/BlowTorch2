@@ -8,7 +8,7 @@ import com.resurrection.blowtorch2.lib.service.WindowToken;
  * Date overlay while scrolled into history: {@code .when}, {@code .when on|off},
  * {@code .when opacity N}.
  *
- * <p>Same preference as Options → Window → Scroll dates?
+ * <p>Same preference as Options → Window → Scroll dates
  */
 public class WhenCommand extends SpecialCommand {
 
@@ -31,7 +31,7 @@ public class WhenCommand extends SpecialCommand {
 					+ "Scroll dates is " + (on ? "on" : "off")
 					+ ", opacity " + opacity + "%.\n"
 					+ usage()
-					+ "Also: Options → Window → Scroll dates?\n");
+					+ "Also: Options → Window → Scroll dates\n");
 			return null;
 		}
 

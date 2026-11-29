@@ -25,7 +25,7 @@ public class JumpSendCommand extends SpecialCommand {
 					+ "Jump to the live edge after a send is currently "
 					+ (on ? "on" : "off") + ".\n"
 					+ usage()
-					+ "Also: Options → Window → Jump to the live edge when you send?\n");
+					+ "Also: Options → Window → Jump to the live edge when you send\n");
 			return null;
 		}
 

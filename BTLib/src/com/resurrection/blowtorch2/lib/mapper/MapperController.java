@@ -176,7 +176,7 @@ public class MapperController {
 	/** The last new room that could not go where it was walked; {@code .map shift} alone puts it there. */
 	private Misfit mLastMisfit;
 	private boolean mWarnedRecordWithText;
-	static final String RECORD_WITH_TEXT_WARNING = "Record is not needed here: Capture Room ID Regex"
+	static final String RECORD_WITH_TEXT_WARNING = "Record is not needed here: Capture room ID regex"
 			+ " is set, so the room id lines in the game text draw the map by themselves. Record"
 			+ " also draws a room for every move you type, even one that fails (a wall, a guard)."
 			+ " Turn it off: .map record off";
@@ -4514,7 +4514,7 @@ public class MapperController {
 		String idRx = getCaptureIdRegex();
 		String id;
 		if (idRx == null || idRx.length() == 0) {
-			id = "(off — Capture Room ID Regex is empty)";
+			id = "(off — Capture room ID regex is empty)";
 		} else if (mCaptureIdPattern == null) {
 			id = "(invalid regex — text mapping is off)";
 		} else {
@@ -4540,7 +4540,7 @@ public class MapperController {
 	public String nameFromBuffer() {
 		if (!mRecording && !isTextCapture()) {
 			return "Mapper: Name takes the room from the recent lines while Record is on"
-					+ " or a Capture Room ID Regex is set.";
+					+ " or a Capture room ID regex is set.";
 		}
 		List<String> lines = lastBufferLines(40);
 		if (lines.isEmpty()) {

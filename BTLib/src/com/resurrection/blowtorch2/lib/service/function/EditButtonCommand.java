@@ -5,7 +5,7 @@ import com.resurrection.blowtorch2.lib.service.Connection;
 
 /**
  * Show/hide the input-bar Edit button: {@code .editbutton [on|off]}.
- * Same preference as Options → Window → Show Edit button?
+ * Same preference as Options → Window → Show Edit button
  * Per-world ({@code WindowToken}), not app-wide.
  */
 public class EditButtonCommand extends SpecialCommand {
@@ -24,7 +24,7 @@ public class EditButtonCommand extends SpecialCommand {
 			c.sendDataToWindow("\n" + Colorizer.getWhiteColor()
 					+ "Edit button (.editbutton) is currently " + state + ".\n"
 					+ "Usage: .editbutton on | .editbutton off\n"
-					+ "Also: Options → Window → Show Edit button?\n"
+					+ "Also: Options → Window → Show Edit button\n"
 					+ "Edit tools panel: .editpanel on|off\n");
 			return null;
 		}
@@ -33,7 +33,7 @@ public class EditButtonCommand extends SpecialCommand {
 		if (desired == null) {
 			c.sendDataToWindow(getErrorMessage("Editbutton command usage:",
 					".editbutton on | .editbutton off\n"
-							+ "Also: Options → Window → Show Edit button?"));
+							+ "Also: Options → Window → Show Edit button"));
 			return null;
 		}
 

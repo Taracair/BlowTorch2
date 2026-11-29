@@ -109,7 +109,7 @@ public class GmcpCommand extends SpecialCommand {
 		StringBuilder sb = new StringBuilder();
 		sb.append("\n").append(Colorizer.getWhiteColor());
 		sb.append("GMCP handshake / discovery (honest report):\n");
-		sb.append("  Use GMCP? ").append(use ? "on" : "off").append("\n");
+		sb.append("  Use GMCP ").append(use ? "on" : "off").append("\n");
 		if (p != null) {
 			sb.append("  Client Hello: ").append(p.getGmcpHello()).append("\n");
 			GmcpModuleRegistry reg = p.getModuleRegistry();
@@ -205,7 +205,7 @@ public class GmcpCommand extends SpecialCommand {
 
 	private Object doRenegotiate(Connection c) {
 		if (!boolOpt(c, OPT_USE, true)) {
-			c.sendDataToWindow(getErrorMessage("GMCP renegotiate", "Use GMCP? is off."));
+			c.sendDataToWindow(getErrorMessage("GMCP renegotiate", "Use GMCP is off."));
 			return null;
 		}
 		Processor p = c.getProcessor();
@@ -256,7 +256,7 @@ public class GmcpCommand extends SpecialCommand {
 			c.sendDataToWindow("\n" + Colorizer.getWhiteColor()
 					+ "GMCP window feed is " + (current ? "on" : "off") + ".\n"
 					+ "Usage: .gmcp feed on | off\n"
-					+ "Also: Options → Protocols → GMCP → Show GMCP in game window?\n");
+					+ "Also: Options → Protocols → GMCP → Show GMCP in game window\n");
 			return null;
 		}
 		Boolean desired = parseFeedArgument(rest);
@@ -394,7 +394,7 @@ public class GmcpCommand extends SpecialCommand {
 			sb.append(":\n  ").append(BlowTorchLogger.getGmcpLogFile(c.getContext()).getAbsolutePath());
 		}
 		sb.append("\n");
-		sb.append("Also appended to the session log when Options → Connection → Log Session to File? is on");
+		sb.append("Also appended to the session log when Options → Connection → Log session to file is on");
 		if (c != null && c.getContext() != null && SessionLogger.isEnabled(c.getContext())) {
 			java.io.File current = SessionLogger.getCurrentLogFile();
 			if (current != null) {
@@ -459,7 +459,7 @@ public class GmcpCommand extends SpecialCommand {
 		sb.append("\n").append(Colorizer.getWhiteColor());
 		sb.append("GMCP dump").append(path.length() == 0 ? " (root)" : " [" + path + "]").append(":\n");
 		if (table == null || table.isEmpty()) {
-			sb.append("  (empty — enable Use GMCP?, sniff, and play until modules arrive)\n");
+			sb.append("  (empty — enable Use GMCP, sniff, and play until modules arrive)\n");
 		} else {
 			dumpMap(sb, path, table, 0);
 		}
@@ -475,7 +475,7 @@ public class GmcpCommand extends SpecialCommand {
 			return null;
 		}
 		if (!boolOpt(c, OPT_USE, true)) {
-			c.sendDataToWindow(getErrorMessage("GMCP send", "Use GMCP? is off (Options → Protocols)."));
+			c.sendDataToWindow(getErrorMessage("GMCP send", "Use GMCP is off (Options → Protocols)."));
 			return null;
 		}
 		c.getHandler().sendMessage(c.getHandler().obtainMessage(Connection.MESSAGE_SENDGMCPDATA, rest));
@@ -558,7 +558,7 @@ public class GmcpCommand extends SpecialCommand {
 				+ "(option 201) for structured JSON-ish updates (vitals, room, media, login).\n"
 				+ "Enable under Options → Protocols. Servers differ — sniff if something looks off.\n\n"
 				+ shortUsage()
-				+ "Options → Protocols: Use GMCP?. Options → Protocols → GMCP: Manage modules…, Log GMCP?\n"
+				+ "Options → Protocols: Use GMCP. Options → Protocols → GMCP: Manage modules…, Log GMCP\n"
 				+ "Native: Char.Login uses launcher account login/password; Client.Media plays sound/music.\n"
 				+ "Lua: Send_GMCP_Packet(\"module {…}\")  Triggers: pattern %module.path\n";
 	}

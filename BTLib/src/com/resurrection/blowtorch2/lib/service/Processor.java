@@ -86,7 +86,7 @@ public class Processor {
 	private final MudProtocolData mMudProtocols = new MudProtocolData();
 	/** MXP 1.0 stream filter (option 91). */
 	private final MxpEngine mMxp = new MxpEngine();
-	/** Logcat handshake notes when Options → Log MXP? is on. */
+	/** Logcat handshake notes when Options → Log MXP is on. */
 	private boolean mLogMxp;
 	/** Profile display name for Char.Login credential lookup. */
 	private String mDisplayName = "";
@@ -1031,7 +1031,7 @@ public class Processor {
 	 * <p>One aggregated line, not one per module: this server offers fifteen and
 	 * six of them are new, and six separate notices on connect would be a wall
 	 * rather than a hint. Same option as the per-packet suggestion
-	 * ("Suggest modules when seen?"), and it never enables anything.
+	 * ("Suggest modules when seen"), and it never enables anything.
 	 */
 	private void suggestUnaskedModules() {
 		if (!mSuggestGmcpModules || mReportTo == null) {

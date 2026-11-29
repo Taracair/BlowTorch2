@@ -9,7 +9,7 @@ import com.resurrection.blowtorch2.lib.alias.AliasLocalEcho;
  */
 public final class SendEcho {
 
-	/** Follow Options → Connection → Local Echo?. */
+	/** Follow Options → Connection → Local echo. */
 	public static final int INHERIT = 0;
 	/** Do not print this send. */
 	public static final int HIDE = 1;

@@ -298,7 +298,7 @@ of `<plugin>`.
 ### 4.3 Triggers, aliases, timers
 
 **Alias** attrs: `pre`, `post`, `enabled`, optional `localEcho` (`on` /
-`off`; omit = follow the connection Local Echo? setting). An `<alias>` may
+`off`; omit = follow the connection Local echo setting). An `<alias>` may
 nest `<setVariable>` the same way a trigger does (`name`, `value`, optional
 `mode` / `persist`). That runs when the player types a matching line, in
 addition to `post`. Live values of kept names are **not** in this XML.
@@ -618,7 +618,7 @@ the first return is kept, and that first return is the string.
 `SendToServer(".map room " .. id)` from this function tells the mapper about
 a room the way a trigger's Send action does. The command runs after this
 chunk. Leave the id line in the text as well and both that command and a
-Capture Room ID Regex will see a room.
+Capture room ID regex will see a room.
 
 `Simulate()` on the same bytes feeds them back through `OnIncoming`. Return
 the text instead of simulating it.

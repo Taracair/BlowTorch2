@@ -124,7 +124,7 @@ public final class BatteryOptimizationHelper {
 		new AlertDialog.Builder(activity)
 				.setTitle("Keep connection alive")
 				.setMessage("Android battery optimization can kill background MUD connections. "
-						+ "Allow BlowTorch to run unrestricted so Keep CPU Awake, Keep Wifi Alive, "
+						+ "Allow BlowTorch to run unrestricted so Keep CPU awake, Keep wifi alive, "
 						+ "and the connection notification keep working when the screen is off.")
 				.setPositiveButton("Allow", (d, w) -> openExemptionSettings(activity))
 				.setNeutralButton("Don't ask again", (d, w) ->

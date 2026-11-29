@@ -990,7 +990,7 @@ public final class McpEngine {
 	/** Send a named MCP message with auth key and simple args (key → value). */
 	public void sendMessage(String name, Map<String, String> args) {
 		if (!mUse) {
-			notify("Use MCP? is off.");
+			notify("Use MCP is off.");
 			return;
 		}
 		StringBuilder sb = new StringBuilder();

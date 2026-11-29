@@ -55,7 +55,7 @@ public class ColorSwatchPreference extends Preference implements ColorPickerDial
 		TextView summary = (TextView) v.findViewById(android.R.id.summary);
 		summary.setText("Text for your viewing pleasuer.");
 		TextView title = (TextView)v.findViewById(android.R.id.title);
-		title.setText("Hyperlink Color");
+		title.setText("Hyperlink color");
 		b.setBackgroundColor(colorValue);
 		
 		b.setOnClickListener(new View.OnClickListener() {

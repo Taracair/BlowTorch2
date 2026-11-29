@@ -222,7 +222,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	 * percent without reading the settings tree from another process.
 	 */
 	private int mScrollSensitivityChoice = WindowToken.DEFAULT_SCROLL_SENSITIVITY;
-	/** Options → Window → Android fling? Off: the 50–500% list. On: OverScroller from finger velocity. */
+	/** Options → Window → Android fling Off: the 50–500% list. On: OverScroller from finger velocity. */
 	private boolean mAndroidFling = false;
 	private OverScroller mFlingScroller;
 	private VelocityTracker mVelocityTracker;
@@ -686,10 +686,10 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	private Paint mScrollerPaint = new Paint();
 	/** Indicates if the home widget is being drawn. */
 	private boolean homeWidgetShowing = false;
-	/** Date overlay + position mark while in history. Options → Window → Scroll dates? */
+	/** Date overlay + position mark while in history. Options → Window → Scroll dates */
 	private boolean mScrollDates = false;
 	private int mScrollDatesOpacity = WindowToken.DEFAULT_SCROLL_DATES_OPACITY;
-	/** Per-line arrival time on the right. Options → Window → Line timestamps? */
+	/** Per-line arrival time on the right. Options → Window → Line timestamps */
 	private boolean mLineStamps = false;
 	private int mLineStampsFields = TimestampFormat.DEFAULT;
 	private final Paint mJumpPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -4320,7 +4320,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		return mScrollSensitivityChoice;
 	}
 
-	/** @return Whether Options → Window → Android fling? is on. */
+	/** @return Whether Options → Window → Android fling is on. */
 	public final boolean isAndroidFling() {
 		return mAndroidFling;
 	}
@@ -10092,7 +10092,7 @@ end
 		return this.scrollingEnabled;
 	}
 
-	/** Options → Window → Keep text still with keyboard? */
+	/** Options → Window → Keep text still with keyboard */
 	public boolean isImeKeepText() {
 		return mImeKeepText;
 	}

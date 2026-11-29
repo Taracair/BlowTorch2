@@ -455,13 +455,13 @@ public class WindowToken implements Parcelable {
 		avoidButtonsPage.setKey("window_avoid_buttons_group");
 		
 		BooleanOption hyperlinksEnabled = new BooleanOption();
-		hyperlinksEnabled.setTitle("Enable Hyperlinks?");
+		hyperlinksEnabled.setTitle("Enable hyperlinks");
 		hyperlinksEnabled.setDescription("Make http(s)://, www., and (when enabled below) bare domain URLs clickable.");
 		hyperlinksEnabled.setKey("hyperlinks_enabled");
 		hyperlinksEnabled.setValue(true);
 
 		ListOption hyperlinkMode = new ListOption();
-		hyperlinkMode.setTitle("Hyperlink Mode");
+		hyperlinkMode.setTitle("Hyperlink mode");
 		hyperlinkMode.setDescription("Underline a web address, colour it, or both.");
 		hyperlinkMode.setKey("hyperlink_mode");
 		hyperlinkMode.addItem("None");
@@ -472,13 +472,13 @@ public class WindowToken implements Parcelable {
 		hyperlinkMode.setValue(Integer.valueOf(DEFAULT_HYPERLINK_MODE));
 		
 		ColorOption hyperlinkColor = new ColorOption();
-		hyperlinkColor.setTitle("Hyperlink Color");
+		hyperlinkColor.setTitle("Hyperlink color");
 		hyperlinkColor.setDescription("The color the hyperlink will be colorized with.");
 		hyperlinkColor.setKey("hyperlink_color");
 		hyperlinkColor.setValue(Integer.valueOf(DEFAULT_HYPERLINK_COLOR));
 
 		BooleanOption hyperlinkBare = new BooleanOption();
-		hyperlinkBare.setTitle("Link bare domains?");
+		hyperlinkBare.setTitle("Link bare domains");
 		hyperlinkBare.setDescription("Also match hostnames like example.com without http; short endings such as to, ch, and ai stay off so ordinary text is not full of false links.");
 		hyperlinkBare.setKey("hyperlink_bare_domains");
 		hyperlinkBare.setValue(true);
@@ -490,26 +490,26 @@ public class WindowToken implements Parcelable {
 		hyperlinkExtraTlds.setValue("");
 
 		BooleanOption osc8Links = new BooleanOption();
-		osc8Links.setTitle("Use OSC 8?");
+		osc8Links.setTitle("Use OSC 8");
 		osc8Links.setDescription("Make words the game marks tappable, so a tap can send a command, fill the input bar, or open a web page.");
 		osc8Links.setKey("osc8_links");
 		osc8Links.setValue(true);
 		
 		
 		BooleanOption wordWrap = new BooleanOption();
-		wordWrap.setTitle("Word Wrap?");
+		wordWrap.setTitle("Word wrap");
 		wordWrap.setDescription("Break a long line at a space; off, the line runs off the side of the screen.");
 		wordWrap.setKey("word_wrap");
 		wordWrap.setValue(true);
 
 		BooleanOption dimRepeatedLines = new BooleanOption();
-		dimRepeatedLines.setTitle("Dim repeated lines?");
+		dimRepeatedLines.setTitle("Dim repeated lines");
 		dimRepeatedLines.setDescription("When a long line comes back identical, paint it dimmer so what changed stands out.");
 		dimRepeatedLines.setKey("dim_repeated_lines");
 		dimRepeatedLines.setValue(false);
 
 		IntegerOption dimRepeatedWindow = new IntegerOption();
-		dimRepeatedWindow.setTitle("Remember how many lines?");
+		dimRepeatedWindow.setTitle("Remember how many lines");
 		dimRepeatedWindow.setDescription("How many recent long lines stay in memory before an old repeated line is bright again.");
 		dimRepeatedWindow.setKey("dim_repeated_window");
 		dimRepeatedWindow.setValue(RepeatedLineDimmer.DEFAULT_WINDOW);
@@ -521,7 +521,7 @@ public class WindowToken implements Parcelable {
 		dimRepeatedStrength.setValue(RepeatedLineDimmer.DEFAULT_STRENGTH);
 
 		BooleanOption lightPaper = new BooleanOption();
-		lightPaper.setTitle("Light theme?");
+		lightPaper.setTitle("Light theme");
 		lightPaper.setDescription("Light paper and dark ink, while colours the game sends stay readable.");
 		lightPaper.setKey("light_paper");
 		lightPaper.setValue(false);
@@ -533,7 +533,7 @@ public class WindowToken implements Parcelable {
 		lightPaperShade.setValue(Integer.valueOf(LightPaper.SHADE_DEFAULT));
 
 		BooleanOption scrollDates = new BooleanOption();
-		scrollDates.setTitle("Scroll dates?");
+		scrollDates.setTitle("Scroll dates");
 		scrollDates.setDescription("While scrolled into history, show when the text on screen arrived, and a mark for where you are in the buffer.");
 		scrollDates.setKey("scroll_dates");
 		scrollDates.setValue(false);
@@ -546,13 +546,13 @@ public class WindowToken implements Parcelable {
 		scrollDatesOpacity.setValue(DEFAULT_SCROLL_DATES_OPACITY);
 
 		BooleanOption lineStamps = new BooleanOption();
-		lineStamps.setTitle("Line timestamps?");
+		lineStamps.setTitle("Line timestamps");
 		lineStamps.setDescription("Show when each line arrived, on the right, without changing wrap, triggers, or copy.");
 		lineStamps.setKey("line_stamps");
 		lineStamps.setValue(false);
 
 		BooleanOption lineStampsLog = new BooleanOption();
-		lineStampsLog.setTitle("Timestamps in session log?");
+		lineStampsLog.setTitle("Timestamps in session log");
 		lineStampsLog.setDescription("Prefix the same stamp on the left of each logged incoming line.");
 		lineStampsLog.setKey("line_stamps_log");
 		lineStampsLog.setValue(false);
@@ -570,7 +570,7 @@ public class WindowToken implements Parcelable {
 		canvasWidth.setValue(100);
 
 		BooleanOption avoidButtons = new BooleanOption();
-		avoidButtons.setTitle("Wrap around buttons?");
+		avoidButtons.setTitle("Wrap around buttons");
 		avoidButtons.setDescription("Game text wraps around the grid pad and floating buttons instead of drawing under them.");
 		avoidButtons.setKey("text_avoid_buttons");
 		avoidButtons.setValue(false);
@@ -598,14 +598,14 @@ public class WindowToken implements Parcelable {
 		avoidButtonsFlow.setValue(Integer.valueOf(DEFAULT_AVOID_BUTTONS_FLOW));
 
 		BooleanOption jumpOnSend = new BooleanOption();
-		jumpOnSend.setTitle("Jump to the live edge when you send?");
+		jumpOnSend.setTitle("Jump to the live edge when you send");
 		jumpOnSend.setDescription("After you send a line, scroll to the newest text.");
 		jumpOnSend.setKey("jump_on_send");
 		jumpOnSend.setValue(true);
 
 		// Tappable words are a trigger action; old tappable_* keys in XML are dropped.
 		BooleanOption newestAtTop = new BooleanOption();
-		newestAtTop.setTitle("Newest text at top?");
+		newestAtTop.setTitle("Newest text at top");
 		newestAtTop.setDescription("Put fresh output at the top, which reverses line order so maps and ASCII art appear upside down.");
 		newestAtTop.setKey("newest_at_top");
 		newestAtTop.setValue(false);
@@ -629,43 +629,43 @@ public class WindowToken implements Parcelable {
 		bottomPaddingKeyboard.setValue(DEFAULT_BOTTOM_PADDING_KEYBOARD);
 
 		BooleanOption imeKeepText = new BooleanOption();
-		imeKeepText.setTitle("Keep text still with keyboard?");
+		imeKeepText.setTitle("Keep text still with keyboard");
 		imeKeepText.setDescription("Opening the soft keyboard lifts only the input bar, and the game text stays put.");
 		imeKeepText.setKey("ime_keep_text");
 		imeKeepText.setValue(false);
 
 		BooleanOption cutoutPortrait = new BooleanOption();
-		cutoutPortrait.setTitle("Avoid camera cutout (portrait)?");
+		cutoutPortrait.setTitle("Avoid camera cutout (portrait)");
 		cutoutPortrait.setDescription("Keep game text out of the camera hole while the phone is upright.");
 		cutoutPortrait.setKey("cutout_portrait");
 		cutoutPortrait.setValue(true);
 
 		BooleanOption cutoutLandscape = new BooleanOption();
-		cutoutLandscape.setTitle("Avoid camera cutout (landscape)?");
+		cutoutLandscape.setTitle("Avoid camera cutout (landscape)");
 		cutoutLandscape.setDescription("Keep game text out of the camera hole while the phone is landscape.");
 		cutoutLandscape.setKey("cutout_landscape");
 		cutoutLandscape.setValue(true);
 
 		BooleanOption showInputEdit = new BooleanOption();
-		showInputEdit.setTitle("Show Edit button?");
+		showInputEdit.setTitle("Show Edit button");
 		showInputEdit.setDescription("Puts an Edit button on the input bar.");
 		showInputEdit.setKey("input_bar_show_edit");
 		showInputEdit.setValue(true);
 
 		BooleanOption showInputSend = new BooleanOption();
-		showInputSend.setTitle("Show Send button?");
+		showInputSend.setTitle("Show Send button");
 		showInputSend.setDescription("Puts a Send button on the input bar.");
 		showInputSend.setKey("input_bar_show_send");
 		showInputSend.setValue(true);
 
 		BooleanOption editToolsTwoRows = new BooleanOption();
-		editToolsTwoRows.setTitle("Edit strip: two rows in landscape?");
+		editToolsTwoRows.setTitle("Edit strip: two rows in landscape");
 		editToolsTwoRows.setDescription("The Edit tools sit on two rows while the phone is landscape.");
 		editToolsTwoRows.setKey("input_edit_tools_two_rows");
 		editToolsTwoRows.setValue(false);
 
 		BooleanOption androidFling = new BooleanOption();
-		androidFling.setTitle("Android fling?");
+		androidFling.setTitle("Android fling");
 		androidFling.setDescription("After you lift your finger, the text coasts with the speed of the swipe, and scroll sensitivity is off while this is on.");
 		androidFling.setKey("android_fling");
 		androidFling.setValue(false);
@@ -681,13 +681,13 @@ public class WindowToken implements Parcelable {
 		}
 
 		BooleanOption tapDismiss = new BooleanOption();
-		tapDismiss.setTitle("Tap window hides keyboard?");
+		tapDismiss.setTitle("Tap window hides keyboard");
 		tapDismiss.setDescription("A loose tap on the game text (not a button) dismisses the soft keyboard.");
 		tapDismiss.setKey("tap_dismiss_keyboard");
 		tapDismiss.setValue(true);
 		
 		ListOption colorOption = new ListOption();
-		colorOption.setTitle("ANSI Color");
+		colorOption.setTitle("ANSI color");
 		colorOption.setDescription("Use the colours the game sends, turn them off, or show the raw codes in the text.");
 		colorOption.setKey("color_option");
 		colorOption.setValue(0);
@@ -697,13 +697,13 @@ public class WindowToken implements Parcelable {
 		colorOption.addItem("Show codes, do not colorize");
 		
 		IntegerOption fontSize = new IntegerOption();
-		fontSize.setTitle("Font Size");
+		fontSize.setTitle("Font size");
 		fontSize.setDescription("The height of a drawn character, in pixels (6–96).");
 		fontSize.setKey("font_size");
 		fontSize.setValue(DEFAULT_FONT_SIZE);
 		
 		IntegerOption lineExtra = new IntegerOption();
-		lineExtra.setTitle("Line Spacing");
+		lineExtra.setTitle("Line spacing");
 		lineExtra.setDescription("The extra space in between lines (in pixels)");
 		lineExtra.setKey("line_extra");
 		lineExtra.setValue(2);
@@ -733,7 +733,7 @@ public class WindowToken implements Parcelable {
 		copyLoupeZoom.setValue(DEFAULT_COPY_LOUPE_ZOOM);
 		
 		IntegerOption bufferSize = new IntegerOption();
-		bufferSize.setTitle("Text Buffer Size");
+		bufferSize.setTitle("Text buffer size");
 		bufferSize.setDescription("Lines kept on screen for scrollback (100–20000), usually capped first by about 512 KB of text, so use the session log for weeks of history.");
 		bufferSize.setKey("buffer_size");
 		bufferSize.setValue(DEFAULT_BUFFER_SIZE);

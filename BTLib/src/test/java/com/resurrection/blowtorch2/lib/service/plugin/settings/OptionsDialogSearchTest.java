@@ -97,14 +97,14 @@ public class OptionsDialogSearchTest {
 	public void windowTokenAndroidFlingIsSearchable() {
 		SettingsGroup window = new WindowToken().getSettings();
 		ArrayList<OptionsDialog.SearchHit> hits = OptionsDialog.searchHits(window, "android fling");
-		assertTrue(named(hits, "Android fling?") != null);
+		assertTrue(named(hits, "Android fling") != null);
 	}
 
 	@Test
 	public void windowTokenScrollDatesIsSearchable() {
 		SettingsGroup window = new WindowToken().getSettings();
 		ArrayList<OptionsDialog.SearchHit> hits = OptionsDialog.searchHits(window, "scroll date");
-		assertTrue(named(hits, "Scroll dates?") != null);
+		assertTrue(named(hits, "Scroll dates") != null);
 		assertTrue(named(hits, "Scroll date opacity (%)") != null);
 	}
 
@@ -188,7 +188,7 @@ public class OptionsDialogSearchTest {
 				OptionsDialog.searchRowControl(hit(opacity)));
 
 		OptionsDialog.SearchHit fling = named(
-				OptionsDialog.searchHits(window, "android fling"), "Android fling?");
+				OptionsDialog.searchHits(window, "android fling"), "Android fling");
 		assertNotNull(fling);
 		assertTrue(fling.option instanceof BooleanOption);
 		assertEquals(OptionsDialog.SearchControl.CHECKBOX, OptionsDialog.searchRowControl(fling));
@@ -206,7 +206,7 @@ public class OptionsDialogSearchTest {
 		assertEquals(OptionsDialog.SearchControl.NONE, OptionsDialog.searchRowControl(font));
 
 		OptionsDialog.SearchHit color = named(
-				OptionsDialog.searchHits(window, "hyperlink color"), "Hyperlink Color");
+				OptionsDialog.searchHits(window, "hyperlink color"), "Hyperlink color");
 		assertNotNull(color);
 		assertTrue(color.option instanceof ColorOption);
 		assertEquals(OptionsDialog.SearchControl.NONE, OptionsDialog.searchRowControl(color));

@@ -19,7 +19,7 @@ public enum AliasLocalEcho {
 	/**
 	 * Whether a {@code .name newtext} alias-update should produce local echo text.
 	 * {@link #FORCE_ON}/{@link #FORCE_OFF} override; {@link #INHERIT} follows
-	 * Options → Service → Echo Alias Updates?
+	 * Options → Service → Echo alias updates
 	 */
 	public static boolean shouldEchoAliasUpdate(final boolean echoAliasUpdates,
 			final AliasLocalEcho policy) {

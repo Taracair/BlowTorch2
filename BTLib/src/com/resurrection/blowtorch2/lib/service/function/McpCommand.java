@@ -109,7 +109,7 @@ public class McpCommand extends SpecialCommand {
 		StringBuilder sb = new StringBuilder();
 		sb.append("\n").append(Colorizer.getWhiteColor());
 		sb.append("MCP handshake / discovery:\n");
-		sb.append("  Use MCP? ").append(boolOpt(c, OPT_USE, false) ? "on" : "off").append("\n");
+		sb.append("  Use MCP ").append(boolOpt(c, OPT_USE, false) ? "on" : "off").append("\n");
 		sb.append("  Packages: ").append(stringOpt(c, OPT_PACKAGES,
 				McpPackageRegistry.DEFAULT_PACKAGES)).append("\n");
 		if (eng != null) {
@@ -173,7 +173,7 @@ public class McpCommand extends SpecialCommand {
 
 	private Object doRenegotiate(Connection c) {
 		if (!boolOpt(c, OPT_USE, false)) {
-			c.sendDataToWindow(getErrorMessage("MCP renegotiate", "Use MCP? is off."));
+			c.sendDataToWindow(getErrorMessage("MCP renegotiate", "Use MCP is off."));
 			return null;
 		}
 		McpEngine eng = c.getMcpEngine();
@@ -211,7 +211,7 @@ public class McpCommand extends SpecialCommand {
 		StringBuilder sb = new StringBuilder();
 		sb.append("\n").append(Colorizer.getWhiteColor()).append("MCP vitals cache:\n");
 		if (eng == null || eng.getStatusCache().isEmpty()) {
-			sb.append("(empty — enable Use MCP? and dns-org-hellmoo-status on a HellMOO-family world)\n");
+			sb.append("(empty — enable Use MCP and dns-org-hellmoo-status on a HellMOO-family world)\n");
 		} else {
 			for (Map.Entry<String, String> e : eng.getStatusCache().entrySet()) {
 				sb.append("  ").append(e.getKey()).append("=").append(e.getValue()).append("\n");
@@ -457,7 +457,7 @@ public class McpCommand extends SpecialCommand {
 				+ "MCP (Mud Client Protocol) 2.1 — in-band #$# messages (not GMCP).\n"
 				+ "Spec: https://www.moo.mud.org/mcp/\n"
 				+ shortUsage()
-				+ "Enable: Options → Protocols → Use MCP?\n"
+				+ "Enable: Options → Protocols → Use MCP\n"
 				+ "Lua: Send_MCP_Packet(s)  Get_MCP_Status()  triggers @message-name\n"
 				+ "Native: hellmoo-status, simpleedit, displayurl, ping, cord, vmoo-client.\n";
 	}
@@ -492,7 +492,7 @@ public class McpCommand extends SpecialCommand {
 			return "";
 		}
 		if (!SessionLogger.isEnabled(c.getContext())) {
-			return "Session log is off — turn on Log Session to File? to keep MCP in the day's .txt.\n";
+			return "Session log is off — turn on Log session to file to keep MCP in the day's .txt.\n";
 		}
 		String loc = SessionLogger.getLogLocationLabel(c.getContext());
 		return loc.length() > 0

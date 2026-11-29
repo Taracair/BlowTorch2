@@ -321,7 +321,7 @@ public final class ChromeController {
 	 * Translate gameplay chrome above the IME while keeping adjustNothing / no IME padding.
 	 * By default lifts input chrome and game text so output stays readable. Leaves
 	 * {@code button_window} untranslated so Lua button coordinates stay stable.
-	 * When Options → Window → Keep text still with keyboard? is on, game text windows
+	 * When Options → Window → Keep text still with keyboard is on, game text windows
 	 * also stay put (only the input bar / FAB rise). The gauge overlay layer uses
 	 * that same keep-text rule so STAY gauges ride with game text rather than
 	 * pinning like extra-text / floating buttons.

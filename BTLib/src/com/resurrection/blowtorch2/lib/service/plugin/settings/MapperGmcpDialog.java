@@ -62,7 +62,7 @@ public final class MapperGmcpDialog {
 
 		TextView intro = new TextView(context);
 		intro.setText("GMCP Room sync is independent of Record/Draw.\n\n"
-				+ "Requires Options → Protocols → Use GMCP? and Room in Manage modules….\n"
+				+ "Requires Options → Protocols → Use GMCP and Room in Manage modules….\n"
 				+ "ASCII maps in game text are not read — only Room.Info JSON.");
 		intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
 		intro.setTextColor(ContextCompat.getColor(context, R.color.chrome_title_text));
@@ -70,7 +70,7 @@ public final class MapperGmcpDialog {
 		root.addView(intro);
 
 		final CheckBox useGmcp = new CheckBox(context);
-		useGmcp.setText("Use GMCP Room Sync");
+		useGmcp.setText("Use GMCP room sync");
 		useGmcp.setTextColor(ContextCompat.getColor(context, R.color.chrome_title_text));
 		useGmcp.setChecked(host.getUseGmcp());
 		root.addView(useGmcp);

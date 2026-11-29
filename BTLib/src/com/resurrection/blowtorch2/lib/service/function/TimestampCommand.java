@@ -40,7 +40,7 @@ public class TimestampCommand extends SpecialCommand {
 					+ ", log " + (log ? "on" : "off")
 					+ ", parts " + TimestampFormat.formatParts(fields) + ".\n"
 					+ TimestampCommandParser.usage()
-					+ "Also: Options → Window → Line timestamps?\n");
+					+ "Also: Options → Window → Line timestamps\n");
 			return null;
 		}
 		if (TimestampCommandParser.ACTION_SHOW.equals(r.action)
