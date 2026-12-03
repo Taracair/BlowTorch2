@@ -188,5 +188,3 @@ BlowTorch was created by Daniel Block and Offset Null Entertainment, LLC
 from their work, and this fork exists because they released it under the MIT
 license. The fork's changes use the same license; see [LICENSE](LICENSE).
 
-
-Maintainer: [taracair@gmail.com](mailto:taracair@gmail.com)
