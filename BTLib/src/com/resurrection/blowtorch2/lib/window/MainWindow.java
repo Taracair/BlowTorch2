@@ -528,6 +528,7 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 	private String keepLastPendingReplace = null;
 	/** True while this watcher is the one editing the text. */
 	private boolean keepLastSuppress = false;
+	private final KeptLineRescue keptLineRescue = new KeptLineRescue();
 	/** Bar before the send reset of {@code .last input}. A missing slot puts it back. */
 	private MissedFillBar.State mFillBarBeforeSend;
 	/** Was the kept line still selected when this edit started? Read in
@@ -1626,6 +1627,19 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 
 					//input_box.debug(5);
 					
+					if (isKeepLast && !mLocalEchoOff && mInputBox.getText().length() == 0) {
+						final String kept = keptLineRescue.take(msg.getWhen());
+						if (kept != null) {
+							keepLastSuppress = true;
+							try {
+								mInputBox.setText(kept);
+							} finally {
+								keepLastSuppress = false;
+							}
+						}
+					}
+					keptLineRescue.forget();
+
 					String pdata = InputHyphenBreaks.strip(mInputBox.getText().toString());
 					// Soft Enter under MULTI_LINE can leave only \n in the bar.
 					// Pagers (Darkwind `[ Paging … <enter> … ]`) need a bare CRLF;
@@ -11399,12 +11413,18 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 			keepLastTextWatcher = new android.text.TextWatcher() {
 				@Override
 				public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+					keptLineRescue.forget();
 					if (keepLastSuppress || mInputBox == null) {
 						keepLastMarkDelete = false;
 						return;
 					}
 					keepLastMarkDelete = after == 0 && count > 0
 							&& isOnlyHyphenMark(s, start, start + count);
+					if (isKeepLast && !mLocalEchoOff && after == 0 && count > 0
+							&& count == s.length() && count == keepLastReplaceLength
+							&& mInputBox.isSoftKeyboardEditing()) {
+						keptLineRescue.wiped(s.toString(), android.os.SystemClock.uptimeMillis());
+					}
 					// The selection here is still the pre-edit one, which is the only
 					// place it can be read: by onTextChanged the IME has already moved
 					// the cursor. The branch below means "the IME appended instead of
