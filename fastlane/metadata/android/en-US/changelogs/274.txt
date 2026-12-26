@@ -1,0 +1,2 @@
+BlowTorch 2 v2.5.3
+With "Keep last command after send" on, Enter resends a short command such as n on Samsung Keyboard with Predictive Text on. Before, the second Enter sent an empty line.
