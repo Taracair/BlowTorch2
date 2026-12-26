@@ -57,6 +57,8 @@ public class BetterEditText extends EditText {
 	}
 
 	private HardwareKeyHook hardwareKeyHook;
+	/** True while a text call from the soft keyboard is being applied. */
+	private boolean softKeyboardEditing = false;
 	private final SpanWatcher hyphenSpanWatcher = new HyphenSpanWatcher();
 	private final InputHyphenBreaks.Measurer hyphenMeasurer = new InputHyphenBreaks.Measurer() {
 		@Override
@@ -92,6 +94,10 @@ public class BetterEditText extends EditText {
 	protected void onAttachedToWindow() {
 		super.onAttachedToWindow();
 		ensureHyphenWatcher();
+	}
+
+	boolean isSoftKeyboardEditing() {
+		return softKeyboardEditing;
 	}
 
 	public void setHardwareKeyHook(final HardwareKeyHook hook) {
@@ -158,7 +164,22 @@ public class BetterEditText extends EditText {
 					BetterEditText.this.onEditorAction(EditorInfo.IME_ACTION_SEND);
 					return true;
 				}
-				return super.commitText(text, newCursorPosition);
+				softKeyboardEditing = true;
+				try {
+					return super.commitText(text, newCursorPosition);
+				} finally {
+					softKeyboardEditing = false;
+				}
+			}
+
+			@Override
+			public boolean deleteSurroundingText(int before, int after) {
+				softKeyboardEditing = true;
+				try {
+					return super.deleteSurroundingText(before, after);
+				} finally {
+					softKeyboardEditing = false;
+				}
 			}
 
 			@Override
@@ -167,7 +188,12 @@ public class BetterEditText extends EditText {
 					BetterEditText.this.onEditorAction(EditorInfo.IME_ACTION_SEND);
 					return true;
 				}
-				return super.setComposingText(text, newCursorPosition);
+				softKeyboardEditing = true;
+				try {
+					return super.setComposingText(text, newCursorPosition);
+				} finally {
+					softKeyboardEditing = false;
+				}
 			}
 
 			@Override
