@@ -67,6 +67,18 @@ public class CrashReportDialog extends Dialog {
 			body.addView(sessionInfo);
 		}
 
+		if (com.resurrection.blowtorch2.lib.util.ImeTrace.on()) {
+			Button keyboard = chromeFooterButton("Share keyboard log");
+			keyboard.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					shareText("BlowTorch keyboard log",
+							com.resurrection.blowtorch2.lib.util.ImeTrace.dump());
+				}
+			});
+			body.addView(keyboard);
+		}
+
 		scroll.addView(body);
 		root.addView(scroll, new LinearLayout.LayoutParams(
 				LinearLayout.LayoutParams.MATCH_PARENT,
@@ -184,9 +196,13 @@ public class CrashReportDialog extends Dialog {
 			Toast.makeText(getContext(), "Log is empty.", Toast.LENGTH_SHORT).show();
 			return;
 		}
+		shareText("BlowTorch error log", body);
+	}
+
+	private void shareText(final String subject, final String body) {
 		Intent send = new Intent(Intent.ACTION_SEND);
 		send.setType("text/plain");
-		send.putExtra(Intent.EXTRA_SUBJECT, "BlowTorch error log");
+		send.putExtra(Intent.EXTRA_SUBJECT, subject);
 		send.putExtra(Intent.EXTRA_TEXT, body);
 		try {
 			getContext().startActivity(Intent.createChooser(send, "Share log"));
