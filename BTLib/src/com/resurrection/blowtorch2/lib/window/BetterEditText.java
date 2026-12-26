@@ -143,8 +143,7 @@ public class BetterEditText extends EditText {
 		// IMEs then treat Enter as "insert newline" and never fire IME_ACTION_SEND —
 		// measured on Darkwind: newbiehist opens `[ Paging … <enter> … ]`, Enter
 		// grows the bar, the server waits forever while GMCP keeps ticking.
-		return com.resurrection.blowtorch2.lib.util.ImeTrace.wrap(
-				wrapEnterSends(connection), this, attrs, () -> noPersonalizedLearning);
+		return wrapEnterSends(connection);
 	}
 
 	/**

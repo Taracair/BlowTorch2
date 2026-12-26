@@ -1627,11 +1627,9 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 
 					//input_box.debug(5);
 					
-					boolean rescued = false;
 					if (isKeepLast && !mLocalEchoOff && mInputBox.getText().length() == 0) {
 						final String kept = keptLineRescue.take(msg.getWhen());
 						if (kept != null) {
-							rescued = true;
 							keepLastSuppress = true;
 							try {
 								mInputBox.setText(kept);
@@ -1641,12 +1639,6 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 						}
 					}
 					keptLineRescue.forget();
-					if (!mLocalEchoOff) {
-						com.resurrection.blowtorch2.lib.util.ImeTrace.note("send length="
-								+ mInputBox.getText().length() + " keepLast=" + isKeepLast
-								+ " rescued=" + rescued + " suggestions=" + useSuggestions
-								+ " grow=" + mGrowInputBar);
-					}
 
 					String pdata = InputHyphenBreaks.strip(mInputBox.getText().toString());
 					// Soft Enter under MULTI_LINE can leave only \n in the bar.
