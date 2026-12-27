@@ -76,6 +76,7 @@ public final class UserManualIndex {
 		m.put("Encrypted connections (TLS)", CATEGORY_PLAYING);
 		m.put("Dot commands", CATEGORY_PLAYING);
 		m.put("Several commands on one line (`;`)", CATEGORY_PLAYING);
+		m.put("Lines that start with a slash (`/`)", CATEGORY_PLAYING);
 		m.put("Repeating a command (`#5 north`)", CATEGORY_PLAYING);
 		m.put("Waiting between commands (`.wait` / `#wait`)", CATEGORY_PLAYING);
 		m.put("Passwords are hidden while the MUD asks for them", CATEGORY_PLAYING);

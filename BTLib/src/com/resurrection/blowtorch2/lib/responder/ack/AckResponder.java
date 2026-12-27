@@ -169,7 +169,8 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 			return false;
 		}
 		String trimmed = xformed.trim();
-		return trimmed.startsWith(LUA_SCRIPT_PREFIX) && trimmed.length() > LUA_SCRIPT_PREFIX.length();
+		return trimmed.startsWith(LUA_SCRIPT_PREFIX) && trimmed.length() > LUA_SCRIPT_PREFIX.length()
+				&& !trimmed.startsWith("//");
 	}
 
 	@Override

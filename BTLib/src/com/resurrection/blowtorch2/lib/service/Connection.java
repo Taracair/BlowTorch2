@@ -378,8 +378,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 
 
 	
-	/** The configurable character denoting that the input to follow should be executed as a script. */
-	private static String mScriptBlock = "/";
+	/** A line starting with this runs as Lua. See {@link SlashLine}. */
+	private static final String mScriptBlock = "/";
 	
 	/** String name of the default output window. */
 	private static final String MAIN_WINDOW = "mainDisplay";
@@ -4709,11 +4709,26 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 				//2.5 run command through the global lua state
 				Data d = null;
 				
+				SlashLine slash = SlashLine.PLAIN;
+				boolean asTyped = false;
 				if (cmd.startsWith(mScriptBlock)) {
+					slash = SlashLine.of(cmd, readBoolOption(SlashLine.OPTION_KEY, true),
+							stickyPolicy);
+				}
+				if (slash == SlashLine.LUA) {
 					mSettings.runLuaString(cmd.substring(mScriptBlock.length(), cmd.length()));
+				} else if (slash == SlashLine.SEARCH) {
+					mSpecialCommands.get("search").execute(
+							SearchCommand.argumentFromSlashCommand(cmd), this);
 				} else if (mSettings.isProcessPeriod()
 						&& CredentialCommand.handleInline(cmd, this)) {
 					d = null;
+				} else if (cmd.startsWith(mScriptBlock)) {
+					d = new Data();
+					// No aliases: one matching inside /gob would queue it again as Lua.
+					asTyped = true;
+					d.mCmdString = SlashLine.unescape(cmd);
+					d.mVisString = d.mCmdString;
 				} else {
 					AliasLocalEcho outerPolicy = mCommandEchoPolicy;
 					mCommandEchoPolicy = SendEcho.shown(segmentPolicy, mOutboundEcho);
@@ -4739,9 +4754,10 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 					//5 - alias replacement				
 					if (d.mCmdString != null && !d.mCmdString.equals("")) {
 						boolean didReplace = false;
-						byte[] tmp = null;
+						byte[] tmp = asTyped
+								? d.mCmdString.getBytes(mSettings.getEncoding()) : null;
 						AliasLocalEcho matchedPolicy = AliasLocalEcho.INHERIT;
-						for (int i = 0; i < mPlugins.size() + 1; i++) {
+						for (int i = 0; !asTyped && i < mPlugins.size() + 1; i++) {
 							Plugin p = null;
 							if (i == 0) {
 								p = mSettings;
@@ -5068,14 +5084,6 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 	 */
 	public final Data processCommand(final String cmd) {
 		Data data = new Data();
-		// Button-friendly form: /search 'phrase' (same as .search)
-		String slashSearch = cmd == null ? "" : cmd.trim();
-		if (slashSearch.regionMatches(true, 0, "/search", 0, 7)
-				&& (slashSearch.length() == 7 || Character.isWhitespace(slashSearch.charAt(7)))) {
-			String arg = SearchCommand.argumentFromSlashCommand(slashSearch);
-			mSpecialCommands.get("search").execute(arg, this);
-			return null;
-		}
 		if (cmd.equals(".." + "\n") || cmd.equals("..")) {
 			synchronized (mSettings) {
 				String outputmsg = "\n" + Colorizer.getRedColor() + "Dot command processing ";

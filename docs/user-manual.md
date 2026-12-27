@@ -18,6 +18,7 @@ In the app this guide is **Help**: ⋮ → **Help**, or **Help** on the launcher
 - [Encrypted connections (TLS)](#encrypted-connections-tls)
 - [Dot commands](#dot-commands)
 - [Several commands on one line (`;`)](#several-commands-on-one-line-)
+- [Lines that start with a slash (`/`)](#lines-that-start-with-a-slash-)
 - [Repeating a command (`#5 north`)](#repeating-a-command-5-north)
 - [Waiting between commands (`.wait` / `#wait`)](#waiting-between-commands-wait--wait)
 - [Passwords are hidden while the MUD asks for them](#passwords-are-hidden-while-the-mud-asks-for-them)
@@ -212,6 +213,21 @@ command is written as `;;`:
 
 Turn **Process semicolons** off if this world uses `;` in its own
 commands and you never want the split.
+
+## Lines that start with a slash (`/`)
+
+A line that starts with `/` is run as Lua by BlowTorch and is not sent. You
+type `/Note("hi")` and `hi` appears in the window. `/search 'phrase'`, typed or
+on a button, is the exception: it searches the window, the same as `.search`.
+
+Some worlds use `/` themselves, for example to search in a long text at a
+"more" prompt. Two slashes send one: `//pattern` reaches the game as
+`/pattern`. Aliases do not change that line.
+
+If you need that often, turn off **Options → Connection → Slash runs Lua** for
+this world. Then `/pattern` goes to the game as you typed it, and so does a
+button that sends `/code`. Aliases still run Lua, and so does a trigger
+whose **Ack With** starts with `/`. `//pattern` still sends `/pattern`.
 
 ## Repeating a command (`#5 north`)
 

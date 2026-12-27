@@ -92,6 +92,7 @@ public class ConnectionSetttingsParser extends PluginParser {
 		local_echo,
 		process_system_commands,
 		process_semicolon,
+		slash_runs_lua,
 		echo_alias_updates,
 		keep_wifi_alive,
 		keep_cpu_awake,
@@ -532,6 +533,7 @@ public class ConnectionSetttingsParser extends PluginParser {
 					boolean dooutput = false;
 					OPTION_KEY key = OPTION_KEY.valueOf(opt.getKey());
 					switch(key) {
+					case slash_runs_lua:
 					case process_semicolon:
 						if((Boolean)opt.getValue() != true) {
 							dooutput = true;

@@ -1216,7 +1216,7 @@ Note("Example text!")
 					String finalString = AliasExpansion.expand(replace_with, matchedText,
 							matchedText, sessionVariables());
 
-					if(finalString.startsWith(scriptBlock)) {
+					if(finalString.startsWith(scriptBlock) && !finalString.startsWith("//")) {
 						this.runLuaString(finalString.substring(scriptBlock.length(),finalString.length()));
 					} else {
 						alias_replacer.appendReplacement(replaced, Matcher.quoteReplacement(finalString));

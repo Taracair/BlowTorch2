@@ -703,6 +703,13 @@ public class ConnectionSettingsPlugin extends Plugin {
 		process_semi.setKey("process_semicolon");
 		process_semi.setValue(true);
 		servOptions.addOption(process_semi);
+
+		BooleanOption slash_runs_lua = new BooleanOption();
+		slash_runs_lua.setTitle("Slash runs Lua");
+		slash_runs_lua.setDescription("A line starting with / runs as Lua in the app. Off, /pattern goes to the game, from a button too. //pattern always sends /pattern.");
+		slash_runs_lua.setKey("slash_runs_lua");
+		slash_runs_lua.setValue(true);
+		servOptions.addOption(slash_runs_lua);
 		
 		BooleanOption keep_wifi_alive = new BooleanOption();
 		keep_wifi_alive.setTitle("Keep wifi alive");
