@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import com.resurrection.blowtorch2.lib.responder.CaptureSubstitution;
+import com.resurrection.blowtorch2.lib.responder.GameText;
 
 /**
  * Turns an alias plus the text that matched it into the text to send.
@@ -110,6 +111,21 @@ public final class AliasExpansion {
 		String expanded = expandCaptures(alias, wholeInput, matched);
 		return com.resurrection.blowtorch2.lib.responder.VariableSubstitution
 				.apply(expanded, variables);
+	}
+
+	/**
+	 * As {@link #expand}, for text that will be sent or run. Variables hold game
+	 * text, so they are always marked; captures only when the line itself holds it.
+	 */
+	public static String expandForSend(final AliasData alias, final String wholeInput,
+			final String matched, final Map<String, String> variables,
+			final boolean gameText, final boolean wholeIsLua) {
+		if (gameText && alias != null) {
+			return GameText.capturesAndVariables(alias.getPost(),
+					captures(alias, wholeInput, matched), variables, wholeIsLua);
+		}
+		return GameText.variables(expandCaptures(alias, wholeInput, matched), variables,
+				wholeIsLua);
 	}
 
 	/**

@@ -3470,7 +3470,10 @@ public class MapperController {
 				continue;
 			}
 			if (findExit(current, norm) == null) {
-				missing.add(ex);
+				// Walking sends the name, and it came from the game.
+				if (com.resurrection.blowtorch2.lib.responder.GameText.isPlainName(ex)) {
+					missing.add(ex);
+				}
 			} else if (exitDestNums != null && mGmcpUseNum) {
 				String destNum = exitDestNums.get(norm);
 				if (destNum == null) {

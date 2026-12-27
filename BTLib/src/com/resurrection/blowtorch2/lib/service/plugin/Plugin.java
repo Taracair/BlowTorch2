@@ -39,6 +39,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.util.Xml;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import com.resurrection.blowtorch2.lib.alias.AliasData;
 import com.resurrection.blowtorch2.lib.alias.AliasLocalEcho;
 import com.resurrection.blowtorch2.lib.alias.AliasParser;
@@ -1134,8 +1135,13 @@ Note("Example text!")
 	}
 	
 	public byte[] doAliasReplacement(byte[] input, Boolean reprocess) {
+		return doAliasReplacement(input, reprocess, false);
+	}
+
+	/** @param gameText the line holds text the game printed; the result may carry {@link GameText} marks. */
+	public byte[] doAliasReplacement(byte[] input, Boolean reprocess, boolean gameText) {
 		try {
-			return doAliasReplacementImpl(input, reprocess);
+			return doAliasReplacementImpl(input, reprocess, gameText);
 		} catch (Exception e) {
 			if (parent != null) {
 				parent.reportRuntimeError("alias replacement", e);
@@ -1146,7 +1152,7 @@ Note("Example text!")
 		}
 	}
 
-	private byte[] doAliasReplacementImpl(byte[] input,Boolean reprocess) {
+	private byte[] doAliasReplacementImpl(byte[] input,Boolean reprocess, boolean gameText) {
 		lastReplacementLocalEcho = AliasLocalEcho.INHERIT;
 		if(joined_alias.length() > 0) {
 
@@ -1163,6 +1169,8 @@ Note("Example text!")
 			
 			boolean found = false;
 			boolean doTail = true;
+			// Only for unanchored aliases on a line with game text.
+			GameText.Filler joined = new GameText.Filler(false);
 			boolean capturedFirstPolicy = false;
 			while(alias_replacer.find()) {
 				found = true;
@@ -1174,6 +1182,13 @@ Note("Example text!")
 					// A match we cannot attribute to an alias. Leave the text as
 					// it was rather than dereference null, which is what this did
 					// before and would have taken the connection down with it.
+					if (gameText) {
+						StringBuffer same = new StringBuffer();
+						alias_replacer.appendReplacement(same, Matcher.quoteReplacement(
+								alias_replacer.group(0)));
+						joined.value(same.toString());
+						continue;
+					}
 					alias_replacer.appendReplacement(replaced, Matcher.quoteReplacement(
 							alias_replacer.group(0)));
 					continue;
@@ -1207,17 +1222,21 @@ Note("Example text!")
 					doTail = false;
 					// Same tested path as the other two forms, so ${name}
 					// variables work here as well.
-					String finalString = AliasExpansion.expand(replace_with, typedLine,
-							matchedText, sessionVariables());
+					String finalString = AliasExpansion.expandForSend(replace_with, typedLine,
+							matchedText, sessionVariables(), gameText, false);
 
 					replaced.append(finalString);
 
 				} else if(startAnchor && endAnchor) {
-					String finalString = AliasExpansion.expand(replace_with, matchedText,
-							matchedText, sessionVariables());
+					String body = replace_with.getPost();
+					boolean runLua = body != null && body.startsWith(scriptBlock) && !body.startsWith("//");
+					String finalString = AliasExpansion.expandForSend(replace_with, matchedText,
+							matchedText, sessionVariables(), gameText, runLua);
 
-					if(finalString.startsWith(scriptBlock) && !finalString.startsWith("//")) {
-						this.runLuaString(finalString.substring(scriptBlock.length(),finalString.length()));
+					// A typed ^x (.+)$ -> $1 may still turn into /code.
+					if(finalString.startsWith(scriptBlock) && !finalString.startsWith("//")
+							&& (runLua || !GameText.isMarked(finalString))) {
+						this.runLuaString(GameText.strip(finalString).substring(scriptBlock.length()));
 					} else {
 						alias_replacer.appendReplacement(replaced, Matcher.quoteReplacement(finalString));
 					}
@@ -1231,17 +1250,32 @@ Note("Example text!")
 					// substitution the manual promises.
 					// The whole typed line is only needed by the word-splitting
 					// form, which this branch is not; pass the matched text.
-					String plain = AliasExpansion.expand(replace_with,
+					String plain = AliasExpansion.expandForSend(replace_with,
 							matchedText, matchedText,
-							sessionVariables());
-					alias_replacer.appendReplacement(replaced,
-							Matcher.quoteReplacement(plain));
+							sessionVariables(), gameText, false);
+					if (gameText) {
+						// The words around the match are the game's, and would become
+						// part of whatever the body starts.
+						StringBuffer head = new StringBuffer();
+						alias_replacer.appendReplacement(head, "");
+						joined.value(head.toString()).template(plain);
+					} else {
+						alias_replacer.appendReplacement(replaced,
+								Matcher.quoteReplacement(plain));
+					}
 				}
 			}
 			if(doTail) {
-				alias_replacer.appendTail(replaced);
+				if (found && gameText) {
+					StringBuffer tail = new StringBuffer();
+					alias_replacer.appendTail(tail);
+					replaced.append(joined.value(tail.toString()).toString());
+				} else {
+					alias_replacer.appendTail(replaced);
+				}
 			}
-			if(found) { //if we replaced a match, we need to continue the find/match process until none are found.
+			// Marked text is expanded further by the send path, segment by segment.
+			if(found && !gameText && !GameText.isMarked(replaced.toString())) { //if we replaced a match, we need to continue the find/match process until none are found.
 				// The loop that used to live here is in AliasRecursion now, which
 				// has tests. It builds its own matcher rather than reusing a
 				// field, so two connections can no longer tread on each other's

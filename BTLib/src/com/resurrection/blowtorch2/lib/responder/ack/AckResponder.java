@@ -15,6 +15,8 @@ import android.os.Message;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
+import com.resurrection.blowtorch2.lib.service.SlashLine;
 import com.resurrection.blowtorch2.lib.responder.TriggerResponder;
 import com.resurrection.blowtorch2.lib.service.Colorizer;
 import com.resurrection.blowtorch2.lib.service.Connection;
@@ -70,10 +72,12 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 		}
 		
 		//Log.e("ACKRESPONDER","RESPONDING WITH: " + this.getAckWith());
-		String xformed = AckResponder.this.translate(this.getAckWith(), captureMap);
+		// The player's text decides whether this is Lua, never what the game printed.
+		boolean runLua = shouldSendAckAsLua(this.getAckWith());
+		String xformed = GameText.captures(this.getAckWith(), captureMap, runLua);
 
-		if (shouldSendAckAsLua(xformed)) {
-			String luaBody = xformed.trim().substring(LUA_SCRIPT_PREFIX.length());
+		if (runLua) {
+			String luaBody = GameText.strip(xformed).trim().substring(LUA_SCRIPT_PREFIX.length());
 
 			L.getGlobal("debug");
 			L.getField(-1, "traceback");
@@ -81,11 +85,18 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 
 			int ret = L.LloadString(luaBody);
 			if (ret != 0) {
-				Message msg = dispatcher.obtainMessage(Connection.MESSAGE_SENDDATA_STRING, (xformed + crlf));
+				// Not one chunk (/a();say hi): it goes out split on ;, so quote it for that.
+				String split = GameText.captures(this.getAckWith(), captureMap, false);
+				Message msg = dispatcher.obtainMessage(Connection.MESSAGE_SENDDATA_STRING, (split + crlf));
 				dispatcher.sendMessage(msg);
 				L.pop(2);
 			} else {
-				ret = L.pcall(0, 1, -2);
+				GameText.setCaught(captureMap == null ? null : captureMap.values());
+				try {
+					ret = L.pcall(0, 1, -2);
+				} finally {
+					GameText.setCaught(null);
+				}
 				if (ret != 0) {
 					String str = null;
 					if (source instanceof TimerData) {
@@ -175,7 +186,9 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 		}
 		String trimmed = xformed.trim();
 		return trimmed.startsWith(LUA_SCRIPT_PREFIX) && trimmed.length() > LUA_SCRIPT_PREFIX.length()
-				&& !trimmed.startsWith("//");
+				&& !trimmed.startsWith("//")
+				// A client command, not Lua.
+				&& SlashLine.of(trimmed, true, false) != SlashLine.SEARCH;
 	}
 
 	@Override

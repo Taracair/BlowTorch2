@@ -4,6 +4,7 @@ import java.io.UnsupportedEncodingException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import com.resurrection.blowtorch2.lib.service.Connection;
 
 public class KeyboardCommand extends SpecialCommand {
@@ -39,6 +40,15 @@ public class KeyboardCommand extends SpecialCommand {
 	}
 	
 	public Object execute(Object o,Connection c) {
+		return execute((String) o, null, c);
+	}
+
+	/** An argument with {@link GameText} marks: the bar may be sent later, without them. */
+	public Object executeMarked(final String marked, final Connection c) {
+		return execute(GameText.strip(marked), marked, c);
+	}
+
+	private Object execute(final String o, final String marked, final Connection c) {
 		boolean failed = false;
 		if(o==null) {
 			failed = true;
@@ -59,6 +69,9 @@ public class KeyboardCommand extends SpecialCommand {
 			operation1 = m.group(1);
 			operation2 = m.group(2);
 			text = m.group(3);
+			if (marked != null) {
+				text = GameText.kept(marked, m.start(3), false).substring(m.start(3));
+			}
 		}
 		if (operation1 == null || operation1.length() == 0) {
 			c.sendDataToWindow(usage());
@@ -146,7 +159,7 @@ public class KeyboardCommand extends SpecialCommand {
 		
 		Boolean foo = new Boolean(true);
 		try {
-			text = new String(c.doKeyboardAliasReplace(text.getBytes(encoding),foo),encoding);
+			text = new String(c.doKeyboardAliasReplace(text.getBytes(encoding),foo,marked != null),encoding);
 		} catch (UnsupportedEncodingException e) {
 			e.printStackTrace();
 		}

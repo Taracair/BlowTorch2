@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 
 import org.xml.sax.SAXException;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import com.resurrection.blowtorch2.lib.util.BlowTorchLogger;
 import com.resurrection.blowtorch2.lib.util.TimingLine;
 import com.resurrection.blowtorch2.lib.util.TimingTrace;
@@ -68,6 +69,7 @@ import com.resurrection.blowtorch2.lib.service.function.McpCommand;
 import com.resurrection.blowtorch2.lib.service.function.ProtocolsCommand;
 import com.resurrection.blowtorch2.lib.service.function.ProtocolSurveyCommand;
 import com.resurrection.blowtorch2.lib.service.function.KeyboardCommand;
+import com.resurrection.blowtorch2.lib.service.function.SensorCommand;
 import com.resurrection.blowtorch2.lib.service.function.ShortcutsCommand;
 import com.resurrection.blowtorch2.lib.service.function.LastCommand;
 import com.resurrection.blowtorch2.lib.service.function.LastRecall;
@@ -4549,14 +4551,14 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 			out = out.substring(0, out.length() - 1);
 		}
 		
-		if (out.equals("")) {
+		if (GameText.dropTaint(out).equals("")) {
 			Data enter = new Data();
 			enter.mCmdString = "";
 			enter.mVisString = null;
 			return enter;
 		}
 		
-		if (out.equals(";;")) {
+		if (GameText.dropTaint(out).equals(";;")) {
 			Data enter = new Data();
 			enter.mCmdString = ";" + mCRLF;
 			// Same inherit path as a plain typed line — respect global local echo.
@@ -4570,7 +4572,11 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		}
 		List<String> list = null;
 		
-		if (mSettings.isSemiIsNewLine()) {
+		String oneCommand = GameText.takeOneCommand(out);
+		if (oneCommand != null) {
+			list = new ArrayList<String>();
+			list.add(oneCommand);
+		} else if (mSettings.isSemiIsNewLine()) {
 			//commands = semicolon.split(out);
 			list = splitSemicolonSafe(out);
 			
@@ -4580,11 +4586,26 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		}
 		// #5 north -> five segments, before alias replacement so the multiplier
 		// counts what the player typed rather than what it expanded into.
-		CommandRepeat.Result repeated = CommandRepeat.expand(list);
-		list = repeated.segments();
-		if (repeated.warning() != null) {
-			sendDataToWindow("\n" + Colorizer.getRedColor() + repeated.warning()
-					+ Colorizer.getWhiteColor());
+		List<String> expanded = new ArrayList<String>(list.size());
+		StringBuilder warning = new StringBuilder();
+		for (String segment : list) {
+			// The mark would keep "#$1 north" from being read as a count.
+			boolean gameText = GameText.isTainted(segment);
+			CommandRepeat.Result repeated = CommandRepeat.expand(
+					java.util.Collections.singletonList(GameText.dropTaint(segment)));
+			boolean late = GameText.isTaintedAfterSemicolon(segment);
+			for (String one : repeated.segments()) {
+				String marked = gameText ? GameText.taint(one) : one;
+				expanded.add(late ? GameText.taintBothEnds(one) : marked);
+			}
+			if (repeated.warning() != null) {
+				warning.append(repeated.warning());
+			}
+		}
+		list = expanded;
+		if (warning.length() > 0) {
+			sendDataToWindow("\n" + Colorizer.getRedColor()
+					+ GameText.strip(warning.toString()) + Colorizer.getWhiteColor());
 		}
 		StringBuffer holdover = new StringBuffer();
 		// First-match local-echo policy for reinserted expansion products.
@@ -4618,14 +4639,21 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		boolean overBudget = false;
 		ListIterator<String> iterator = list.listIterator();
 		while (iterator.hasNext()) {
-			String cmd = iterator.next();
+			String raw = iterator.next();
 			aliasBudget.take();
+			boolean gameText = GameText.isTainted(raw);
+			boolean late = GameText.isTaintedAfterSemicolon(raw);
+			raw = GameText.dropTaint(raw);
 			// Case-sensitive worlds: Look → look. Skip while telnet ECHO holds the
 			// password mask so a capital in a password is not rewritten.
-			cmd = CommandCase.softenForSend(cmd,
-					readBoolOption("lowercase_command_start", false), mLocalEcho);
+			boolean soften = readBoolOption("lowercase_command_start", false);
+			raw = GameText.isBlocked(raw)
+					? GameText.reblock(CommandCase.softenForSend(GameText.unblock(raw), soften, mLocalEcho))
+					: CommandCase.softenForSend(raw, soften, mLocalEcho);
+			String cmd = GameText.strip(raw);
 
-			CommandWait.Result waitTok = CommandWait.parseSegment(cmd);
+			CommandWait.Result waitTok = CommandWait.parseSegment(
+					GameText.isBlocked(raw) ? "" : cmd);
 			if (waitTok.kind != CommandWait.Kind.NOT_WAIT) {
 				if (!inheritedEcho.isEmpty()) {
 					inheritedEcho.removeFirst();
@@ -4685,10 +4713,16 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 						holdoverPolicy = p;
 					}
 				}
-				holdover.append(cmd.substring(0, cmd.length() - 1) + ";");
+				String half = raw.substring(0, raw.length() - 1) + ";";
+				holdover.append(gameText ? GameText.taint(half) : half);
 			} else {
+				boolean joinedLate = false;
 				if (holdover.length() > 0) {
-					cmd = holdover.toString() + cmd;
+					raw = holdover.toString() + (gameText ? GameText.taint(raw) : raw);
+					gameText |= GameText.isTainted(raw);
+					joinedLate = GameText.isTaintedAfterSemicolon(raw);
+					raw = GameText.dropTaint(raw);
+					cmd = GameText.strip(raw);
 					holdover.setLength(0);
 				}
 				boolean hadInherited = !inheritedEcho.isEmpty();
@@ -4711,7 +4745,13 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 				
 				SlashLine slash = SlashLine.PLAIN;
 				boolean asTyped = false;
-				if (cmd.startsWith(mScriptBlock)) {
+				boolean fromGame = GameText.isBlocked(raw)
+						&& (cmd.startsWith(mScriptBlock) || cmd.startsWith("."));
+				if (joinedLate || late && !mSettings.isSemiIsNewLine()) {
+					// Quoting inside Lua assumed the line is split on ;.
+					fromGame |= cmd.startsWith(mScriptBlock);
+				}
+				if (cmd.startsWith(mScriptBlock) && !fromGame) {
 					slash = SlashLine.of(cmd, readBoolOption(SlashLine.OPTION_KEY, true),
 							stickyPolicy);
 				}
@@ -4721,9 +4761,9 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 					mSpecialCommands.get("search").execute(
 							SearchCommand.argumentFromSlashCommand(cmd), this);
 				} else if (mSettings.isProcessPeriod()
-						&& CredentialCommand.handleInline(SlashLine.unescape(cmd), this)) {
+						&& CredentialCommand.handleInline(SlashLine.unescape(raw), this)) {
 					d = null;
-				} else if (cmd.startsWith(mScriptBlock)) {
+				} else if (fromGame || cmd.startsWith(mScriptBlock)) {
 					d = new Data();
 					// No aliases: one matching inside /gob would queue it again as Lua.
 					asTyped = true;
@@ -4733,7 +4773,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 					AliasLocalEcho outerPolicy = mCommandEchoPolicy;
 					mCommandEchoPolicy = SendEcho.shown(segmentPolicy, mOutboundEcho);
 					try {
-						d = processCommand(cmd);
+						d = processCommand(cmd, gameText ? raw : null);
 					} finally {
 						mCommandEchoPolicy = outerPolicy;
 					}
@@ -4769,9 +4809,11 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 							}
 							if (p.getSettings().getAliases().size() > 0) {
 								Boolean reprocess = true;
-								tmp = p.doAliasReplacement(d.mCmdString.getBytes(mSettings.getEncoding()), reprocess);
+								tmp = p.doAliasReplacement(d.mCmdString.getBytes(mSettings.getEncoding()), reprocess, gameText);
 								String tmpstr = new String(tmp, mSettings.getEncoding());
-								if (!d.mCmdString.equals(tmpstr)) {
+								if (d.mCmdString.equals(GameText.strip(tmpstr))) {
+									tmp = d.mCmdString.getBytes(mSettings.getEncoding());
+								} else {
 									//alias replaced, needs to be processed
 									if (!aliasBudget.spend()) {
 										overBudget = true;
@@ -5083,6 +5125,11 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 	 * @return The Data object containing the string to return to the server and the string to return to the window.
 	 */
 	public final Data processCommand(final String cmd) {
+		return processCommand(cmd, null);
+	}
+
+	/** @param marked the line with its {@link GameText} marks when it holds game text, else null. */
+	private Data processCommand(final String cmd, final String marked) {
 		Data data = new Data();
 		if (cmd.equals(".." + "\n") || cmd.equals("..")) {
 			synchronized (mSettings) {
@@ -5150,6 +5197,10 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 							//real argument
 							if (!argument.equals("")) {
 								AliasData mod = mSettings.getSettings().getAliases().remove(alias);
+								if (marked != null) {
+									argument = GameText.asAliasBody(
+											GameText.argumentOf(marked, argument));
+								}
 								mod.setPost(argument);
 								mSettings.getSettings().getAliases().put(alias, mod);
 								// A trigger's pattern may be this alias's name, so
@@ -5185,7 +5236,17 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 						} else if (mSpecialCommands.containsKey(alias)) {
 							//Log.e("SERVICE","SERVICE FOUND SPECIAL COMMAND: " + alias);
 							SpecialCommand command = mSpecialCommands.get(alias);
-							data = (Data) command.execute(argument, this);
+							if (marked != null && command == mKeyboardCommand) {
+								data = (Data) mKeyboardCommand.executeMarked(
+										GameText.argumentOf(marked, argument), this);
+							} else if (marked != null && command instanceof SensorCommand) {
+								int word = argument.indexOf(' ');
+								data = (Data) command.execute(GameText.kept(
+										GameText.argumentOf(marked, argument),
+										word < 0 ? argument.length() : word + 1, false), this);
+							} else {
+								data = (Data) command.execute(argument, this);
+							}
 							offerTutorialTip(alias);
 							return data;
 						} else {
@@ -6060,8 +6121,9 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 	 * @param reprocess Weather to do recursive alias replacement.
 	 * @return The processed command bytes.
 	 */
-	public final byte[] doKeyboardAliasReplace(final byte[] bytes, final Boolean reprocess) {
-		return mAliases.doKeyboardAliasReplace(bytes, reprocess);
+	public final byte[] doKeyboardAliasReplace(final byte[] bytes, final Boolean reprocess,
+			final boolean gameText) {
+		return mAliases.doKeyboardAliasReplace(bytes, reprocess, gameText);
 	}
 
 	/** User-initiated disconnect (e.g. {@code .disconnect}), same effect as overflow Disconnect. */

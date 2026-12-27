@@ -6365,15 +6365,16 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (command == null || command.indexOf('$') < 0) {
 			return command != null ? command : "";
 		}
-		StringBuilder out = new StringBuilder(command.length() + 16);
+		com.resurrection.blowtorch2.lib.responder.GameText.Filler out =
+				new com.resurrection.blowtorch2.lib.responder.GameText.Filler(false);
 		for (int i = 0; i < command.length(); i++) {
 			char ch = command.charAt(i);
 			if (ch != '$' || i + 1 >= command.length()) {
-				out.append(ch);
+				out.template(ch);
 				continue;
 			}
 			if (command.startsWith("$word", i)) {
-				out.append(tapped);
+				out.value(tapped);
 				i += "$word".length() - 1;
 				continue;
 			}
@@ -6386,11 +6387,11 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				} else if (g <= m.groupCount()) {
 					value = m.group(g);
 				}
-				out.append(value != null ? value : "");
+				out.value(value);
 				i++;
 				continue;
 			}
-			out.append(ch);
+			out.template(ch);
 		}
 		return out.toString();
 	}

@@ -1,5 +1,6 @@
 package com.resurrection.blowtorch2.lib.service;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import java.util.List;
 
 /**
@@ -75,7 +76,7 @@ public final class WaitQueueText {
 			final String holdover) {
 		StringBuilder sb = new StringBuilder();
 		if (holdover != null && holdover.length() > 0) {
-			sb.append(holdover);
+			sb.append(GameText.strip(holdover));
 		}
 		if (segments != null) {
 			for (int i = 0; i < segments.size(); i++) {
@@ -86,7 +87,7 @@ public final class WaitQueueText {
 				if (sb.length() > 0 && sb.charAt(sb.length() - 1) != ';') {
 					sb.append(';');
 				}
-				sb.append(s);
+				sb.append(GameText.strip(s));
 			}
 		}
 		if (sb.length() > PREVIEW_MAX) {

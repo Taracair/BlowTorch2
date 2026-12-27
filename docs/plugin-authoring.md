@@ -710,7 +710,7 @@ comment set; this section is the maintained summary.
 | Function | Description |
 |----------|-------------|
 | `Note(text)` | Client-only note to the main window |
-| `SendToServer(str)` | Send as if typed (aliases / special commands apply) |
+| `SendToServer(str)` | Send as if typed (aliases / special commands apply), with exceptions: see below |
 | `GetPluginID()` | Numeric `id` from XML |
 | `GetPluginName()` | Plugin name |
 | `GetPluginInstallDirectory()` | Parent dir of external plugin XML |
@@ -718,6 +718,21 @@ comment set; this section is the maintained summary.
 | `GetDisplayDensity()` | Display density |
 | `GetStatusBarHeight()` / `GetActionBarHeight()` | UI metrics |
 | `UserPresent()` | Whether the foreground window is showing |
+
+`SendToServer` differs from typing in three ways:
+
+- `/code` goes to the server and is not run as Lua. Call the function instead.
+- `.login` and `.password` inside a line go out as written, so
+  `SendToServer("connect .login .password")` does not log in.
+  `SendToServer("signin;.password")` does work.
+- Inside a trigger, the part of the line the trigger caught cannot start a dot
+  command, a `#N` or a wait. This compares text: if your function changed the
+  caught text first, a `;.disconnect` in it does run. GMCP handlers, `OnIncoming`
+  and scheduled callbacks have no such check: clean the text there yourself.
+
+An alias set with `SendToServer(".name /code")` is stored as text to send, not as
+Lua. In a **window** script `SendToServer` takes the button path, where a leading
+`/` does run: do not pass game text to it unchecked.
 
 ### 6.3 Windows and extra text
 

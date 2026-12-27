@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.resurrection.blowtorch2.lib.responder.CaptureSubstitution;
+import com.resurrection.blowtorch2.lib.responder.GameText;
 
 /**
  * Re-apply aliases until none match. {@link #DEFAULT_MAX_PASSES} bounds a loop
@@ -120,15 +121,16 @@ public final class AliasRecursion {
 					notifyMatch(sink, replaceWith,
 							AliasExpansion.captures(replaceWith, matched, matched));
 					m.appendReplacement(buffertemp, Matcher.quoteReplacement(
-							AliasExpansion.expand(replaceWith, matched, matched, sessionVariables)));
+							AliasExpansion.expandForSend(replaceWith, matched, matched,
+									sessionVariables, false, false)));
 					eatTail = true;
 				} else {
 					String matched = m.group(idx);
 					notifyMatch(sink, replaceWith,
 							AliasExpansion.captures(replaceWith, replaced.toString(), matched));
 					m.appendReplacement(buffertemp, Matcher.quoteReplacement(
-							AliasExpansion.expand(replaceWith, replaced.toString(),
-									matched, sessionVariables)));
+							AliasExpansion.expandForSend(replaceWith, replaced.toString(),
+									matched, sessionVariables, false, false)));
 				}
 			}
 			if (recursivefound) {
@@ -141,6 +143,10 @@ public final class AliasRecursion {
 				}
 				replaced.setLength(0);
 				replaced.append(buffertemp);
+				// Marked game text: the send path expands the rest, one segment at a time.
+				if (GameText.isMarked(buffertemp.toString())) {
+					return new Result(replaced.toString(), false);
+				}
 			}
 		} while (recursivefound);
 		return new Result(replaced.toString(), false);

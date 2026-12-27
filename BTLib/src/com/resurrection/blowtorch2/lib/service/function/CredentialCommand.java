@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.resurrection.blowtorch2.lib.launcher.ServerAccount;
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import com.resurrection.blowtorch2.lib.service.Colorizer;
 import com.resurrection.blowtorch2.lib.service.Connection;
 
@@ -117,11 +118,11 @@ public class CredentialCommand extends SpecialCommand {
 		if (in.missing != null) {
 			c.sendDataToWindow(getErrorMessage("." + in.missing + ":",
 					"Account 1 has no " + in.missing + " stored. Nothing was sent."));
-		} else if (!c.sendCredentialToServer(in.wire)) {
+		} else if (!c.sendCredentialToServer(GameText.strip(in.wire))) {
 			c.sendDataToWindow(getErrorMessage("Login/password:",
 					"Not connected. Nothing was sent."));
 		} else {
-			c.sendDataToWindow("\n" + Colorizer.getWhiteColor() + "[sent: " + in.shown + "]\n");
+			c.sendDataToWindow("\n" + Colorizer.getWhiteColor() + "[sent: " + GameText.strip(in.shown) + "]\n");
 		}
 		return true;
 	}

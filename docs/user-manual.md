@@ -231,6 +231,19 @@ this world. Then `/pattern` goes to the game as you typed it, and so does a
 button that sends `/code`. Aliases still run Lua, and so does a trigger
 whose **Ack With** starts with `/`. `//pattern` still sends `/pattern`.
 
+Text a trigger caught does not start a command by itself; your own aliases still
+apply to it. If your **Ack With** is `$1`
+and it catches `/Note("hi")`, the game receives `/Note("hi")` as a plain line. A
+link the game made does the same when you tap it. `say $1` catching `hi;.note x`
+still sends two lines, `say hi` and `.note x`. In a trigger that is Lua, such as
+`/Note("$1")`, a `"` in the caught text does not end your string, and `/go($1)`
+gets one value even when the text is `12, 34`. `${name}` variables are treated
+the same way. An alias body set from a trigger, `.tar $1`, is stored so that the
+caught part is sent, not run.
+
+A plugin's own functions are different: text a function changed before it called
+`SendToServer` can still start a dot command.
+
 ## Repeating a command (`#5 north`)
 
 A line that starts with `#` and a number sends the rest of the line that many

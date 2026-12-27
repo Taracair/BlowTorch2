@@ -689,7 +689,8 @@ public class MapCommand extends SpecialCommand {
 							// Callback-based Handler: handleMessage() is a no-op —
 							// must dispatchMessage (or sendMessage) to run ConnectionHandler.
 							Message m = c.getHandler().obtainMessage(
-									Connection.MESSAGE_SENDDATA_STRING, step);
+									Connection.MESSAGE_SENDDATA_STRING,
+									com.resurrection.blowtorch2.lib.responder.GameText.script(step));
 							c.getHandler().dispatchMessage(m);
 						}
 					} catch (Exception e) {

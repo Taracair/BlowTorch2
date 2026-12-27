@@ -3,6 +3,7 @@
  */
 package com.resurrection.blowtorch2.lib.service;
 
+import com.resurrection.blowtorch2.lib.responder.GameText;
 import java.util.HashMap;
 
 import com.resurrection.blowtorch2.lib.alias.AliasData;
@@ -115,19 +116,34 @@ final class ConnectionAliases {
 		}
 	}
 
+	private byte[] stripMarks(final byte[] expanded, final boolean gameText) {
+		try {
+			String enc = host.mSettings.getEncoding();
+			String text = new String(expanded, enc);
+			if (!GameText.isMarked(text)) {
+				return expanded;
+			}
+			return (gameText ? GameText.kept(text, 0, true) : GameText.strip(text)).getBytes(enc);
+		} catch (java.io.UnsupportedEncodingException e) {
+			return expanded;
+		}
+	}
+
 	/** Helper for the keyboard command. Does an alias replacement in a special kind of way.
 	 *
 	 * Walks the enabled plugins and returns the first replacement that actually changed
 	 * the bytes; falls back to the input untouched.
 	 */
-	byte[] doKeyboardAliasReplace(final byte[] bytes, final Boolean reprocess) {
+	byte[] doKeyboardAliasReplace(final byte[] bytes, final Boolean reprocess,
+			final boolean gameText) {
 		int count = host.mPlugins.size();
 		for (int i = 0; i < count; i++) {
 			Plugin p = host.mPlugins.get(i);
 			if (p == null || !p.isEnabled()) {
 				continue;
 			}
-			byte[] tmp = p.doAliasReplacement(bytes, reprocess);
+			// Goes into the input bar for the player to read, not out.
+			byte[] tmp = stripMarks(p.doAliasReplacement(bytes, reprocess, gameText), gameText);
 			if (tmp.length != bytes.length) {
 				return tmp;
 			} else {

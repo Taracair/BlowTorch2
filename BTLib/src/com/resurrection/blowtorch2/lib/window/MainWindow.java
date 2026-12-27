@@ -1158,7 +1158,8 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 									: com.resurrection.blowtorch2.lib.service.mxp.MxpLinks.sendCommand(raw);
 							if (cmd != null && cmd.length() > 0) {
 								myhandler.sendMessage(myhandler.obtainMessage(
-										MESSAGE_TAPWORDCOMMAND, cmd));
+										MESSAGE_TAPWORDCOMMAND,
+										com.resurrection.blowtorch2.lib.responder.GameText.value(cmd)));
 							}
 							break;
 						}
@@ -1182,6 +1183,9 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 										.splitPipe(parts[1]);
 								String[] labels = com.resurrection.blowtorch2.lib.service.mxp.MxpLinks
 										.menuLabels(parts[0], parts[1]);
+								for (int i = 0; i < cmds.length; i++) {
+									cmds[i] = com.resurrection.blowtorch2.lib.responder.GameText.value(cmds[i]);
+								}
 								showTapWordMenu(cmds, labels, msg.arg1, msg.arg2);
 							}
 							break;
@@ -2561,7 +2565,8 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 			final String[] shown = new String[commands.length];
 			for (int i = 0; i < commands.length; i++) {
 				String label = (labels != null && i < labels.length && labels[i] != null
-						&& labels[i].length() > 0) ? labels[i] : commands[i];
+						&& labels[i].length() > 0) ? labels[i]
+						: com.resurrection.blowtorch2.lib.responder.GameText.strip(commands[i]);
 				shown[i] = shortenForMenu(label);
 			}
 			popup.setAdapter(new ArrayAdapter<String>(
@@ -7811,7 +7816,8 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 							if (step.length() == 0) {
 								continue;
 							}
-							service.sendData(step.getBytes(enc));
+							service.sendData(com.resurrection.blowtorch2.lib.responder.GameText
+									.script(step).getBytes(enc));
 						}
 					} catch (RemoteException e) {
 						com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logThrowable("MainWindow.ensureMapperOverlay", e);
@@ -7868,7 +7874,9 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 						line = ".map " + args.trim();
 					}
 					try {
-						service.sendData(line.getBytes(service.getEncoding()));
+						// Room and exit names come from the game and may hold ;
+						service.sendData(com.resurrection.blowtorch2.lib.responder.GameText
+								.oneCommand(line).getBytes(service.getEncoding()));
 					} catch (Exception e) {
 						com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logThrowable("MainWindow.ensureMapperOverlay", e);
 					}
@@ -8138,7 +8146,9 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 						if (enc == null || enc.length() == 0) {
 							enc = "UTF-8";
 						}
-						service.sendData((text + "\r\n").getBytes(enc));
+						// The reply template can hold a name the game printed.
+						service.sendData((com.resurrection.blowtorch2.lib.responder.GameText.script(text)
+								+ "\r\n").getBytes(enc));
 					} catch (RemoteException e) {
 						com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logThrowable(
 								"MainWindow.chatPanel.sendCommand", e);

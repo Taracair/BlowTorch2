@@ -213,7 +213,7 @@ public class AliasRecursionTest {
 		vars.put("target", "goblin");
 		AliasPattern p = patternFor(alias("^att$", "kill ${target}"));
 		AliasRecursion.Result r = AliasRecursion.expand(p.compile(), p, "att", vars);
-		assertEquals("kill goblin", r.text());
+		assertEquals("kill goblin", com.resurrection.blowtorch2.lib.responder.GameText.strip(r.text()));
 	}
 
 	/** Null input is answered, not thrown at. */

@@ -298,7 +298,7 @@ SendToServer(str)
 \luacode
 SendToServer("run north;open door")
 \endluacode
-\note This is the same as sending data from the keyboard. The data is processed for special commands and aliases.
+\note Processed for special commands and aliases like typed text, except that a leading / is sent to the server and never runs as Lua.
 */
 class SendToServerFunction extends JavaFunction {
 	Plugin plugin;
@@ -313,7 +313,9 @@ class SendToServerFunction extends JavaFunction {
 	@Override
 	public int execute() throws LuaException {
 		if(this.getParam(2).isNil()) { return 0; }
-		String line = this.getParam(2).getString();
+		// Scripts have Lua already; a leading / here is often text from the game.
+		String line = com.resurrection.blowtorch2.lib.responder.GameText.script(
+				this.getParam(2).getString());
 		// OnConnected runs before the socket exists. A posted send would be
 		// handled while the pump is still down and show "Disconnected."
 		if (plugin.parent != null && plugin.mHandler != null
