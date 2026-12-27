@@ -100,7 +100,7 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 				L.pop(1);
 			}
 		} else if (xformed != null && !xformed.isEmpty()) {
-			Message msg = dispatcher.obtainMessage(Connection.MESSAGE_SENDDATA_STRING, (xformed + crlf));
+			Message msg = dispatcher.obtainMessage(Connection.MESSAGE_SENDDATA_STRING, (lineToSend(xformed) + crlf));
 			dispatcher.sendMessage(msg);
 		}
 
@@ -162,6 +162,11 @@ public class AckResponder extends TriggerResponder implements Parcelable {
 
 	public String getAckWith() {
 		return ackWith;
+	}
+
+	/** Blanks before {@code //} would hide it from the send path; {@code /code} ignores them too. */
+	static String lineToSend(String xformed) {
+		return xformed.trim().startsWith("//") ? xformed.substring(xformed.indexOf("//")) : xformed;
 	}
 
 	public static boolean shouldSendAckAsLua(String xformed) {

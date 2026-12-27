@@ -4721,7 +4721,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 					mSpecialCommands.get("search").execute(
 							SearchCommand.argumentFromSlashCommand(cmd), this);
 				} else if (mSettings.isProcessPeriod()
-						&& CredentialCommand.handleInline(cmd, this)) {
+						&& CredentialCommand.handleInline(SlashLine.unescape(cmd), this)) {
 					d = null;
 				} else if (cmd.startsWith(mScriptBlock)) {
 					d = new Data();

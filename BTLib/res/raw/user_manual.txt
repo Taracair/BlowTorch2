@@ -222,7 +222,9 @@ on a button, is the exception: it searches the window, the same as `.search`.
 
 Some worlds use `/` themselves, for example to search in a long text at a
 "more" prompt. Two slashes send one: `//pattern` reaches the game as
-`/pattern`. Aliases do not change that line.
+`/pattern`. It works the same typed, on a button, in an alias, and in a
+trigger's or timer's **Ack With**. A `//` line you type or put on a button is
+not changed by aliases.
 
 If you need that often, turn off **Options → Connection → Slash runs Lua** for
 this world. Then `/pattern` goes to the game as you typed it, and so does a
