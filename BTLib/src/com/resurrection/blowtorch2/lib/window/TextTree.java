@@ -1041,11 +1041,9 @@ public class TextTree {
 			byte[] tmpb = new byte[fsize];
 			sb.rewind();
 			sb.get(tmpb,0,fsize);
-			// Incomplete UTF-8 at the end of a TCP chunk must be held — otherwise
+			// Half a character at the end of a TCP chunk must be held — otherwise
 			// █ (E2 96 88) split across packets becomes three U+FFFD cells and maps skew.
-			int incomplete = ("UTF-8".equalsIgnoreCase(encoding)
-					|| "UTF8".equalsIgnoreCase(encoding))
-					? utf8IncompleteTailLength(tmpb) : 0;
+			int incomplete = PacketTail.incompleteLength(tmpb, encoding);
 			if (incomplete > 0 && incomplete < fsize) {
 				byte[] complete = new byte[fsize - incomplete];
 				System.arraycopy(tmpb, 0, complete, 0, complete.length);
@@ -1077,41 +1075,6 @@ public class TextTree {
 		return endcount - startcount;
 	}
 	
-	/**
-	 * Bytes at the end of {@code buf} that form an incomplete UTF-8 sequence, or 0.
-	 * Used so multi-byte glyphs (e.g. U+2588 █) are not decoded as � across packet boundaries.
-	 */
-	private static int utf8IncompleteTailLength(final byte[] buf) {
-		if (buf == null || buf.length == 0) {
-			return 0;
-		}
-		// Only relevant when decoding as UTF-8 (default for modern MUDs).
-		final int len = buf.length;
-		int i = len - 1;
-		if ((buf[i] & 0x80) == 0) {
-			return 0; // trailing ASCII — complete
-		}
-		while (i > 0 && (buf[i] & 0xC0) == 0x80) {
-			i--;
-		}
-		final int lead = buf[i] & 0xFF;
-		final int expected;
-		if ((lead & 0xE0) == 0xC0) {
-			expected = 2;
-		} else if ((lead & 0xF0) == 0xE0) {
-			expected = 3;
-		} else if ((lead & 0xF8) == 0xF0) {
-			expected = 4;
-		} else {
-			return 0;
-		}
-		final int have = len - i;
-		if (have > 0 && have < expected) {
-			return have;
-		}
-		return 0;
-	}
-
 	public void prune() {
 		while(mLines.size() > MAX_LINES) {
 			//Log.e("TREE","TRIMMING BUFFER");
