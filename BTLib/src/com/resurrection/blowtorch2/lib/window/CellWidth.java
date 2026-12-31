@@ -7,9 +7,6 @@ package com.resurrection.blowtorch2.lib.window;
  * Terminal display width in cells. Painting, wrapping, selection and
  * {@code Text.charcount} all count in these.
  *
- * <p>Text flowing around buttons ({@link ButtonTextFlow}) still counts one
- * column per character.
- *
  * <p>ASCII (including space) is 1. Controls and combining marks are 0.
  * East-Asian Wide/Fullwidth (Markus Kuhn ranges) and U+1F000–U+1FAFF
  * (emoji/game tiles) are 2. Stop at U+1FAFF so U+1FB00 sextants stay 1 for
@@ -140,6 +137,25 @@ public final class CellWidth {
 			i += Character.charCount(cp);
 		}
 		return i;
+	}
+
+	/**
+	 * Append {@code s} as one char per cell, for {@link ButtonTextFlow}, which
+	 * counts chars. The second cell of a wide glyph is {@code tail}. Only
+	 * spaces keep their meaning there, so other glyphs may be stand-ins.
+	 */
+	static void appendCells(final StringBuilder out, final String s, final char tail) {
+		for (int i = 0; i < s.length();) {
+			final int cp = s.codePointAt(i);
+			final int w = cells(cp);
+			if (w > 0) {
+				out.append(cp > 0xFFFF ? 'x' : (char) cp);
+			}
+			if (w == 2) {
+				out.append(tail);
+			}
+			i += Character.charCount(cp);
+		}
 	}
 
 	/**
