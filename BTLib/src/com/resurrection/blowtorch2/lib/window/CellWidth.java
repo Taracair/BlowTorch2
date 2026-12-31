@@ -4,12 +4,11 @@
 package com.resurrection.blowtorch2.lib.window;
 
 /**
- * Terminal display width in cells. Used when <em>painting</em> a glyph so a
- * wide character is not clipped to a one-cell sliver.
+ * Terminal display width in cells. Painting, wrapping, selection and
+ * {@code Text.charcount} all count in these.
  *
- * <p>Wrapping, NAWS and {@code Text.charcount} still count one column per
- * code point. A line of only emoji can therefore still overflow the canvas.
- * Do not feed this into wrap until that is an intentional change.
+ * <p>Text flowing around buttons ({@link ButtonTextFlow}) still counts one
+ * column per character.
  *
  * <p>ASCII (including space) is 1. Controls and combining marks are 0.
  * East-Asian Wide/Fullwidth (Markus Kuhn ranges) and U+1F000–U+1FAFF
@@ -79,6 +78,99 @@ public final class CellWidth {
 			return 2;
 		}
 		return 1;
+	}
+
+	/**
+	 * UTF-16 index where a row with room for {@code budget} cells has to end.
+	 * Never inside a code point; zero-width marks stay with their base.
+	 * {@code force} takes one glyph even when it does not fit, so an empty row
+	 * always makes progress.
+	 */
+	static int fit(final String s, final int budget, final boolean force) {
+		final int len = s.length();
+		int used = 0;
+		int i = 0;
+		while (i < len) {
+			final int cp = s.codePointAt(i);
+			final int w = cells(cp);
+			if (w > 0 && used + w > budget && !(force && used == 0)) {
+				break;
+			}
+			used += w;
+			i += Character.charCount(cp);
+		}
+		return i;
+	}
+
+	/** UTF-16 index of the glyph covering {@code cell}, or the length past the end. */
+	static int indexAtCell(final String s, final int cell) {
+		if (cell <= 0) {
+			return 0;
+		}
+		final int len = s.length();
+		int used = 0;
+		int i = 0;
+		while (i < len) {
+			final int cp = s.codePointAt(i);
+			used += cells(cp);
+			if (used > cell) {
+				break;
+			}
+			i += Character.charCount(cp);
+		}
+		return i;
+	}
+
+	/** UTF-16 index just past the glyph covering {@code cell} and its marks. */
+	static int indexAfterCell(final String s, final int cell) {
+		if (cell < 0) {
+			return 0;
+		}
+		final int len = s.length();
+		int i = indexAtCell(s, cell);
+		boolean base = false;
+		while (i < len) {
+			final int cp = s.codePointAt(i);
+			if (cells(cp) > 0) {
+				if (base) {
+					break;
+				}
+				base = true;
+			}
+			i += Character.charCount(cp);
+		}
+		return i;
+	}
+
+	/**
+	 * Last index in {@code s(0, max]} where a word-wrapped row may end because
+	 * a wide non-Hangul glyph is on either side, or -1. Korean puts spaces
+	 * between words, so it keeps wrapping at them. {@code after} is the code
+	 * point that follows {@code s}, or -1.
+	 */
+	static int hanBreak(final String s, final int max, final int after) {
+		final int len = s.length();
+		int i = max;
+		while (i > 0) {
+			final int next = i < len ? s.codePointAt(i) : after;
+			final int prev = s.codePointBefore(i);
+			if (next >= 0 && cells(next) > 0 && NOT_FIRST.indexOf(next) < 0
+					&& (breaksAnywhere(next) || breaksAnywhere(prev))) {
+				return i;
+			}
+			i -= Character.charCount(prev);
+		}
+		return -1;
+	}
+
+	/** Closing punctuation that does not start a row of Chinese or Japanese. */
+	private static final String NOT_FIRST = "，。、．：；！？）」』】》〉〕］｝”’…—,.:;!?)]}";
+
+	private static boolean breaksAnywhere(final int cp) {
+		return cp >= 0 && cells(cp) == 2
+				&& !(cp >= 0x1100 && cp <= 0x115F)
+				&& !(cp >= 0xA960 && cp <= 0xA97C)
+				&& !(cp >= 0xAC00 && cp <= 0xD7A3);
 	}
 
 	/**

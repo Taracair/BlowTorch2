@@ -1276,121 +1276,56 @@ public class TextTree {
 		
 		public void updateData() {
 			this.breaks = 0;
-			this.charcount = 0;
-			this.bytes = 0;
-			//this.viswidth = 0;
-			
-			//boolean broken = false;
-			//boolean visfound = false;
-			//Break lastBreak = null;
-			//int backlogvis = 0;
-			//int tmpvis = 0;
-			
-			int charsinline = 0; //tracker for how many characters are in the line
-			//int nonWhiteSpaceRun = 0; //tracker for how many characters have accumulated without whitespace
-			boolean whiteSpaceFound = false;
+			int charsinline = 0; //tracker for how many columns are in the row
+			boolean mapKnown = false;
+			boolean map = false;
 			
 			theIterator = mData.listIterator(0);
 			stripBreaks();
-			//Counter counter = new Counter();
 			while(theIterator.hasPrevious()) {
 				theIterator.previous();
 			}
 			
 			while(theIterator.hasNext()) {
-			//while()
-			
 				Unit u = theIterator.next();
-				
-				switch(u.type) {
-				case WHITESPACE:
-					if(wordWrap) whiteSpaceFound = true;
-				case TEXT:
-					charsinline += ((Text)u).charcount;
-					this.bytes += ((Text)u).bytecount;
-					this.charcount += u.charcount;
-					break;
-				case TAB:
-				case NEWLINE:
-				case COLOR:
-					this.bytes += u.reportSize();
-					break;
-				case BREAK:
-					theIterator.remove();
-					this.breaks -= 1;
-					break;	
+				if (!(u instanceof Text)) {
+					continue;
 				}
-				//check if it is whitespace
-//				if(u instanceof WhiteSpace) {
-//					if(wordWrap) {
-//						whiteSpaceFound = true;
-//					}
-//					//this.charcount += u.charcount;
-//				}
-//				
-//				if(u instanceof Text) {
-//					//update charsinline
-//					charsinline += ((Text)u).charcount;
-//					this.bytes += ((Text)u).charcount;
-//					this.charcount += u.charcount;
-//				}
-//				
-//				if(u instanceof Tab || u instanceof NewLine || u instanceof Color) {
-//					this.bytes += u.reportSize();
-//				}
-//				if(u instanceof Break) {
-//					theIterator.remove();
-//					this.breaks -= 1;
-//				}
-				
-				if(charsinline > breakAt) {
-					int amount = charsinline - breakAt;
-					if(wordWrap) {
-						if(whiteSpaceFound && !segmentLooksLikeAnsiMap()) {
-							//find the nearest whitespace and break.
-							boolean found = false;
-							//i.previous(); //advance back because we are on the right hand side of the unit that broke.
-							while(!found && theIterator.hasPrevious()) {
-								Unit tmp = theIterator.previous();
-								if(tmp instanceof WhiteSpace) {
-									theIterator.next(); //get on the right side of the unit.
-									Break b = new Break();
-									theIterator.add(b);
-									this.breaks += 1;
-									found = true;
-									
-								} 
-								
-							}
-							
-							whiteSpaceFound = false;
-							charsinline = 0;
-						
-						} else {
-							// Hard break: no whitespace yet, or this segment is a cell map
-							// (Block Elements, box drawing, `[ ]-[ ]`) — soft-wrapping at
-							// those spaces shreds the grid.
-							int pos = u.charcount - (u.charcount-amount);
-							pos += 1;
-							pos -= 1;
-							breakAt(theIterator,u,pos,u.charcount);
-							charsinline = 0;
-							whiteSpaceFound = false;
-						}
-						
-					//if the number of non whitespace characters is < breakAt, then we should go back and search for the whitespace
-					//else, break in the middle.
-					} else {
-						//just break in the middle as we are not word wrapping
-						//charsinline = breakAt(theIterator,u,amount,u.charcount);
-						breakAt(theIterator,u,amount,u.charcount);
-						charsinline = 0;
-					}
+				final Text over = (Text) u;
+				final int before = charsinline;
+				charsinline += over.charcount;
+				if (charsinline <= breakAt) {
+					continue;
 				}
-				
+				if (wordWrap && !mapKnown) {
+					// Wrapping a cell map (Block Elements, box drawing,
+					// `[ ]-[ ]`) at spaces shreds the grid.
+					map = segmentLooksLikeAnsiMap();
+					mapKnown = true;
+				}
+				final int cut = CellWidth.fit(over.data, breakAt - before, before == 0);
+				if (wordWrap && !map && breakBetweenWords(over, cut)) {
+					charsinline = 0;
+				} else if (cut < over.data.length()) {
+					breakAt(theIterator, over, cut);
+					charsinline = 0;
+				} else {
+					// One glyph wider than the row. Leave it whole, row full.
+					charsinline = breakAt;
+				}
 			}
 			
-			
+			// After the splits, so a split unit is not counted twice.
+			this.charcount = 0;
+			this.bytes = 0;
+			for (Unit u : mData) {
+				if (u instanceof Text) {
+					this.charcount += u.charcount;
+					this.bytes += u.bytecount;
+				} else if (!(u instanceof Break)) {
+					this.bytes += u.reportSize();
+				}
+			}
 			
 			while(theIterator.hasPrevious()) {
 				theIterator.previous();
@@ -1510,70 +1445,74 @@ public class TextTree {
 			return c;
 		}
 		
-		private int breakAt(ListIterator<Unit> i, Unit u, int amount, int length) {
-			int charsinline;
-			boolean removed;
-			if(amount == 0) {
-				i.add(new Break());
-				//advance so we don't process this for the original break checking.
-				if(i.hasNext()) {
-					i.next(); //advance the cursor so we don't go through and delete existing breaks.
-				}
+		/**
+		 * End this row at its last space or Han boundary. {@code over} is the
+		 * unit just read from {@code theIterator}, and its first {@code cut}
+		 * chars fit. False, with the iterator where it was, when there is none.
+		 */
+		private boolean breakBetweenWords(final Text over, final int cut) {
+			if (over instanceof WhiteSpace) {
+				theIterator.add(new Break());
 				breaks += 1;
-				charsinline = 0;
-				removed = true;
-			} else {
-				int start = length - amount;
-				int end = length - (length-amount);
-				
-				try {
-				Text orig = (Text) u;
-				String first = orig.data.substring(0, start);
-				String second = orig.data.substring(start,start+end);
-				Text firstPart = new Text(first);
-				Text secondPart = new Text(second);
-				if (orig.getHref() != null) {
-					firstPart.setHref(orig.getHref());
-					secondPart.setHref(orig.getHref());
-					firstPart.setExpireGroup(orig.getExpireGroup());
-					secondPart.setExpireGroup(orig.getExpireGroup());
-				} else if (orig.isLink()) {
-					firstPart.setLink(true);
-					secondPart.setLink(true);
-				}
-				i.set(firstPart);
-				i.add(new Break());
-				i.add(secondPart);
-				} catch (StringIndexOutOfBoundsException e) { 
-					throw e;
-				}
-				
-				//length = end;
-				breaks += 1;
-				
-				
-				removed = true;
-				
-				charsinline = end;
+				return true;
 			}
-			
-			if(removed) {
-				i.previous(); //queue the next pass to start with the unbroken end
-				//Iterator<Unit> ja = this.mData.iterator();
-				//StringBuilder b = new StringBuilder();
-				//while(ja.hasNext()) {
-				//	Unit tz = ja.next();
-				//	if(tz instanceof Text) {
-				//		b.append(((Text)tz).getString());
-				//	}
-				//	if(tz instanceof Break) {
-				//		b.append("|");
-				//	}
-				//}
-				//Log.e("TREE","BROKE LINE: " + b.toString());
-				//break;
+			final int inside = CellWidth.hanBreak(over.data, cut, -1);
+			if (inside > 0) {
+				breakAt(theIterator, over, inside);
+				return true;
 			}
-			return charsinline;
+			theIterator.previous();
+			int steps = 1;
+			int next = over.data.codePointAt(0);
+			while (theIterator.hasPrevious()) {
+				final Unit u = theIterator.previous();
+				steps++;
+				if (u instanceof Break) {
+					break;
+				}
+				if (!(u instanceof Text) || ((Text) u).data.length() == 0) {
+					continue;
+				}
+				final Text t = (Text) u;
+				final int len = t.data.length();
+				final int at = t instanceof WhiteSpace ? len
+						: CellWidth.hanBreak(t.data, len, next);
+				if (at > 0) {
+					theIterator.next();
+					if (at < len) {
+						breakAt(theIterator, t, at);
+					} else {
+						theIterator.add(new Break());
+						breaks += 1;
+					}
+					return true;
+				}
+				next = t.data.codePointAt(0);
+			}
+			for (int i = 0; i < steps; i++) {
+				theIterator.next();
+			}
+			return false;
+		}
+
+		/** Split {@code orig} at UTF-16 index {@code at}, leaving the second half next in {@code i}. */
+		private void breakAt(ListIterator<Unit> i, Text orig, int at) {
+			Text firstPart = new Text(orig.data.substring(0, at));
+			Text secondPart = new Text(orig.data.substring(at));
+			if (orig.getHref() != null) {
+				firstPart.setHref(orig.getHref());
+				secondPart.setHref(orig.getHref());
+				firstPart.setExpireGroup(orig.getExpireGroup());
+				secondPart.setExpireGroup(orig.getExpireGroup());
+			} else if (orig.isLink()) {
+				firstPart.setLink(true);
+				secondPart.setLink(true);
+			}
+			i.set(firstPart);
+			i.add(new Break());
+			i.add(secondPart);
+			breaks += 1;
+			i.previous(); //queue the next pass to start with the unbroken end
 		}
 
 		/**
@@ -1710,8 +1649,8 @@ public class TextTree {
 			}
 			
 			data = input;
-			// Columns = Unicode code points (█ is one cell), not UTF-16 units / bytes.
-			this.charcount = data.codePointCount(0, data.length());
+			// Display columns, the same count the painter advances by.
+			this.charcount = CellWidth.cells(data);
 			try {
 				bin = data.getBytes(encoding);
 				this.bytecount = bin.length;
@@ -1732,7 +1671,7 @@ public class TextTree {
 					this.link = true;
 				}
 			}
-			this.charcount = data.codePointCount(0, data.length());
+			this.charcount = CellWidth.cells(data);
 			bytecount = bin.length;
 			this.type = UNIT_TYPE.TEXT;
 		}
@@ -2379,373 +2318,144 @@ public class TextTree {
 		
 	}
 
+	/**
+	 * The word at {@code column} of visual row {@code line} (0 = newest), or
+	 * null. On a space it is the word before it. Never leaves the row.
+	 */
 	public Selection getSelectionForPoint(int line, int column) {
-		//this is neat.
-		//get an iterator.
-		Line data = null;
-		ListIterator<Line> lineIterator = mLines.listIterator();
-		boolean done = false;
-		int working = 0;
-		int subline = 0;
-		//if(line == 0) {
-		while(lineIterator.hasNext() && !done) {
-			
-			Line l = lineIterator.next();
-			
-			
-			if(l.breaks > 0) {
-				subline = l.breaks;
-				
-				for(int i=0;i<l.breaks;i++) {
-					if(i != 0) {subline = subline - 1;};
-					if(working == line) {
-						data = l;
-						done = true;
-						i=l.breaks;
-					}
-					working += 1;
-					
-				}
-				
-				if(!done) {
-					subline = 0;
-					if(working == line){
-						data = l;
-						done = true;
-					}
-					working += 1;
-				}
-				
-				
-			} else {
-				
-				if(working == line) {
-					data = l;
-					done = true;
-				}
-				working += 1;
-			}
-		}
-		
-		if(!done) {
-			//no text there.
+		final List<Text> row = rowTexts(line);
+		if (row == null) {
 			return null;
 		}
-		
-		
-		if(data.bytes == 0) {
+		int at = -1;
+		int width = 0;
+		for (int i = 0; i < row.size(); i++) {
+			width += row.get(i).charcount;
+			if (width >= column) {
+				at = i;
+				if (width > column) {
+					break;
+				}
+			}
+		}
+		if (at < 0) {
 			return null;
 		}
-		//i.getIterator().r
-		ListIterator<Unit> i = data.getData().listIterator();
-		
-		//advance to the subline.
-		done = false;
-		working = 0;
-		if(subline > 0) {
-			while(i.hasNext() && !done) {
-				Unit u = i.next();
-				if(u instanceof Break) {
-					working += 1;
-					if(working == subline) {
-						done = true;
-					}
-				}
+		int word = at;
+		while (word >= 0 && !isWord(row.get(word))) {
+			word--;
+		}
+		if (word < 0) {
+			word = at;
+			while (word < row.size() && !isWord(row.get(word))) {
+				word++;
+			}
+			if (word == row.size()) {
+				return null;
 			}
 		}
-		
-		done = false;
-		working = 0;
-		while(i.hasNext() && !done) {
-			Unit u = i.next();
-			if(u instanceof WhiteSpace) {
-				working += u.bytecount;
-				if(working >= column) {
-					//get the text on either side.
-					boolean subdone = false;
-					int startline,startcol,endline,endcol;
-					Unit prevUnit = null;
-					int unitsback = 1;
-					i.previous();
-					startline = line;
-					startcol = working - u.bytecount;
-					endline = line;
-					//StringBuilder output = new StringBuilder();
-					while(!subdone && i.hasPrevious()) {
-						Unit subu = i.previous();
-						if(subu instanceof Text) {
-							prevUnit = subu;
-							subdone = true;
-							//output.append(((Text)subu).getString());
-							startcol = startcol - ((Text)subu).bytecount;
-						}
-						unitsback += 1;
-					}
-					endcol = startcol;
-					for(int j=0;j<unitsback;j++) {
-						Unit tmp = i.next();
-						if(tmp instanceof Text) {
-							//output.append(((Text)tmp).getString());
-							endcol += ((Text)u).bytecount;
-						}
-					}					
-					subdone = false;
-					while(!subdone && i.hasNext()) {
-						Unit tmp = i.next();
-						if(tmp instanceof Text) {
-							//output.append(((Text)tmp).getString());
-							endcol += ((Text)u).bytecount;
-							SelectionCursor start = new SelectionCursor(startline,startcol);
-							SelectionCursor end = new SelectionCursor(endline, endcol);
-							Selection selection = new Selection(start, end);
-							return selection;
-						}
-					}
-					
-				}
-			} else if(u instanceof Text) {
-				working += u.bytecount;
-				if(working >= column) {
-					int startline,startcol,endline,endcol;
-					startline = line;
-					endline = line;
-					startcol = working - u.bytecount;
-					//find the next whitespace.
-					int units_back = 1;
-					i.previous();
-					boolean subdone = false;
-					while(!subdone && i.hasPrevious()) {
-						Unit tmp = i.previous();
-						if(tmp instanceof WhiteSpace) {
-							subdone = true;
-						} else if(tmp instanceof Text) {
-							startcol = startcol - ((Text)tmp).bytecount;
-						}
-						units_back += 1;
-					}
-					endcol = startcol-1;
-					i.next();
-					for(int j=0;j<units_back-1;j++) {
-						Unit tmp = i.next();
-						if(tmp instanceof Text) {
-							endcol += ((Text)tmp).bytecount;
-						}
-					}
-					subdone = false;
-					while(!subdone && i.hasNext()) {
-						Unit tmp = i.next();
-						if(tmp instanceof WhiteSpace) {
-							subdone = true;
-						} else if(tmp instanceof Text) {
-							endcol += ((Text)tmp).bytecount;
-						}
-					}
-					
-					SelectionCursor start = new SelectionCursor(startline,startcol);
-					SelectionCursor end = new SelectionCursor(endline, endcol);
-					Selection selection = new Selection(start, end);
-					return selection;
-					//return ((Text)u).getString();
-				}
-			}
+		int first = word;
+		while (first > 0 && !(row.get(first - 1) instanceof WhiteSpace)) {
+			first--;
 		}
-		
+		int last = word;
+		while (last + 1 < row.size() && !(row.get(last + 1) instanceof WhiteSpace)) {
+			last++;
+		}
+		int start = 0;
+		for (int i = 0; i < first; i++) {
+			start += row.get(i).charcount;
+		}
+		int end = start - 1;
+		for (int i = first; i <= last; i++) {
+			end += row.get(i).charcount;
+		}
+		return new Selection(new SelectionCursor(line, start), new SelectionCursor(line, end));
+	}
+
+	private static boolean isWord(final Text t) {
+		return !(t instanceof WhiteSpace) && t.charcount > 0;
+	}
+
+	private List<Text> rowTexts(final int line) {
+		if (line < 0) {
+			return null;
+		}
+		int base = 0;
+		for (Line l : mLines) {
+			if (line <= base + l.breaks) {
+				return rowTexts(l, base + l.breaks - line);
+			}
+			base += l.breaks + 1;
+		}
 		return null;
 	}
-	
-	public String getTextSection(Selection selection) {
-		
-		int startline,startcol,endline,endcol;
-		
-		if(selection.end.line > selection.start.line) {
-			
-			startline = selection.end.line;
-			startcol = selection.end.column;
-			endline = selection.start.line;
-			endcol = selection.start.column;
-		} else {
-			startline = selection.start.line;
-			startcol = selection.start.column;
-			endline = selection.end.line;
-			endcol = selection.end.column;
-		}
-		
-		StringBuilder builder = new StringBuilder();
-		
-		boolean startfound = false;
-		ListIterator<Line> lineIterator = mLines.listIterator();
-		Line firstdata = null;
-		//boolean done = false;
-		int working = 0;
-		int subline = 0;
-		int workingLine = 0;
-		//if(line == 0) {
-		while(lineIterator.hasNext() && !startfound) {
-			
-			Line l = lineIterator.next();
-			
-			
-			if(l.breaks > 0) {
-				subline = l.breaks;
-				
-				for(int i=0;i<l.breaks;i++) {
-					if(i != 0) {subline = subline - 1;};
-					if(working == startline) {
-						firstdata = l;
-						startfound = true;
-						i=l.breaks;
-					}
-					working += 1;
-					
-				}
-				
-				if(!startfound) {
-					subline = 0;
-					if(working == startline){
-						firstdata = l;
-						startfound = true;
-					}
-					working += 1;
-				}
-				
-				
-			} else {
-				
-				if(working == startline) {
-					firstdata = l;
-					startfound = true;
-				}
-				working += 1;
+
+	/** Text units of the {@code row}-th visual row of {@code l}, 0 = its first. */
+	private static List<Text> rowTexts(final Line l, final int row) {
+		final List<Text> out = new ArrayList<Text>();
+		int at = 0;
+		for (Unit u : l.getData()) {
+			if (u instanceof Break) {
+				at++;
+			} else if (at == row && u instanceof Text) {
+				out.add((Text) u);
 			}
 		}
-		workingLine = startline;
-		if(!startfound) {
-			//no text there.
+		return out;
+	}
+
+	/**
+	 * The text both cursors span, ends included: what the highlight covers. A
+	 * glyph with only one of its two cells inside is taken whole. Soft wraps
+	 * are not newlines.
+	 */
+	public String getTextSection(Selection selection) {
+		SelectionCursor from = selection.start;
+		SelectionCursor to = selection.end;
+		if (to.line > from.line || (to.line == from.line && to.column < from.column)) {
+			from = selection.end;
+			to = selection.start;
+		}
+		final LinkedList<String> parts = new LinkedList<String>();
+		boolean startFound = false;
+		int base = 0;
+		for (Line l : mLines) {
+			if (base > from.line) {
+				break;
+			}
+			final int first = base + l.breaks;
+			if (first >= to.line) {
+				final StringBuilder part = new StringBuilder();
+				for (int row = Math.min(first, from.line); row >= Math.max(base, to.line); row--) {
+					final StringBuilder plain = new StringBuilder();
+					for (Text t : rowTexts(l, first - row)) {
+						plain.append(t.data);
+					}
+					final String s = plain.toString();
+					final int a = row == from.line ? CellWidth.indexAtCell(s, from.column) : 0;
+					final int b = row == to.line ? CellWidth.indexAfterCell(s, to.column) : s.length();
+					if (a < b) {
+						part.append(s, a, b);
+					}
+				}
+				parts.addFirst(part.toString());
+			}
+			startFound |= first >= from.line;
+			base = first + 1;
+		}
+		if (!startFound) {
 			return null;
 		}
-		
-		lineIterator.previous();
-		
-		boolean done = false;
-		ListIterator<Unit> li = firstdata.getData().listIterator();
-		working = 0;
-		if(subline > 0) {
-			while(li.hasNext() && !done) {
-				Unit u = li.next();
-				if(u instanceof Break) {
-					working += 1;
-					if(working == subline) {
-						done = true;
-					}
-				}
-			}
-			
-
+		final StringBuilder out = new StringBuilder();
+		String sep = "";
+		for (String part : parts) {
+			out.append(sep).append(part);
+			sep = "\n";
 		}
-		
-		done = false;
-		working = 0;
-		while(!done && li.hasNext()) {
-			Unit u = li.next();
-			if(u instanceof Text) {
-				working += ((Text)u).bytecount;
-				if(working >= startcol) {
-					
-					builder.append(((Text)u).getString().substring(((Text)u).bytecount-(working-startcol), ((Text)u).bytecount));
-					
-					done = true;
-					
-				}
-			}
-		}
-		
-		if(startline == endline || startline - endline < (firstdata.breaks+1)) {
-			done = false;
-			while(li.hasNext() && !done) {
-				Unit u = li.next();
-				done = false;
-				if(u instanceof Text) {
-					working += ((Text)u).bytecount;
-					if(workingLine == endline && working > endcol) {
-						if(((Text)u).bytecount == 1) {
-							builder.append(((Text)u).getString());
-						} else {
-							builder.append(((Text)u).getString().substring(0,endcol-(working-((Text)u).bytecount-1)));
-						}
-						done = true;
-					} else {
-						builder.append(((Text)u).getString());
-					}
-				}
-				if(u instanceof Break) {
-					working = 0;
-					workingLine -= 1;
-				}
-				
-			}
-			return builder.toString();
-		} else {
-			done = false;
-			while(li.hasNext()) {
-				Unit u = li.next();
-				if(u instanceof Text) {
-					builder.append(((Text)u).getString());
-				} else if(u instanceof Break) {
-					working = 0;
-					workingLine -=1;
-				}
-				
-			}
-			builder.append("\n");
-			done = false;
-			while(!done && lineIterator.hasPrevious()) {
-				Line tmp = lineIterator.previous();
-				workingLine -= 1 + tmp.breaks;
-				if(workingLine <= endline) {
-					workingLine = workingLine + tmp.getBreaks();
-					Iterator<Unit> slow = tmp.getData().iterator();
-					boolean enddone = false;
-					working = 0;
-					while(!enddone && slow.hasNext()) {
-						Unit u = slow.next();
-						if(u instanceof Text) {
-							working += ((Text)u).bytecount;
-							if(workingLine == endline && working > endcol) {
-								if(((Text)u).bytecount == 1) {
-									builder.append((((Text)u).getString()));
-								} else{
-									builder.append(((Text)u).getString().substring(0,endcol-(working-((Text)u).bytecount-1)));
-								}
-								enddone = true;
-								done = true;
-							} else {
-								builder.append(((Text)u).getString());
-							}
-						} if(u instanceof Break) {
-							working = 0;
-							workingLine -= 1;
-						}
-					}
-					done = true;
-				} else {
-					Iterator<Unit> fast = tmp.getData().iterator();
-					while(fast.hasNext()) {
-						Unit u = fast.next();
-						if(u instanceof Text) {
-							builder.append(((Text)u).getString());
-						}
-					}
-					builder.append("\n");
-				}
-			}
-			return builder.toString();
-		}
-		
-		
-		
-		//return null;
+		return out.toString();
 	}
-	
+
 	public int getModCount() {
 		return modCount;
 	}

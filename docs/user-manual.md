@@ -106,7 +106,12 @@ button at the bottom and an item in that screen's ⋮ menu.
 **System encoding** is Options → Connection → System encoding. It is the
 character set that turns the server's bytes into letters, and it stays on
 UTF-8 unless those letters look wrong. Pick KOI8-R there when the world
-sends KOI-8.
+sends KOI-8, GBK or GB18030 for simplified Chinese that is not UTF-8, and
+Big5 for traditional.
+
+A Chinese, Japanese or Korean character takes two columns, like in other
+terminals, and lines wrap by those columns. With **Word wrap** on, a Chinese
+or Japanese line may break between any two characters. Korean breaks at spaces.
 
 **Edit buttons:** long-press ⋮, or ⋮ → **Edit buttons**. Tap an empty
 cell — that drops a blank tile. Tap the tile to select it, tap again for
@@ -3699,6 +3704,8 @@ A word that fits nowhere on the row is split only when it is longer than
 every gap, and the rest of that word is dropped.
 Global **Word wrap** is a different option and is unchanged. When
 avoid is off, text paints normally and these choices are ignored.
+Avoid counts every character as one column, so Chinese, Japanese and Korean
+text can still run under a button.
 
 **Margin (px)** (`.avoidbuttons margin N`, default **0**, at most 200):
 extra pixels around every hole. A button's own margin on its **Advanced**
@@ -3752,8 +3759,7 @@ xterm palette). 25 turns blink off.
 MXP `<I>` / `<U>` / `<S>` inject those same codes, so they follow.
 
 Emoji and other wide glyphs occupy **two cells** when drawn (so an animal is
-not a vertical sliver). Wrapping still counts one column per character, so a
-full row of emoji can overflow the canvas. ASCII maps (`█` `░` `▒` `▓`, and
+not a vertical sliver), and lines wrap by those cells. ASCII maps (`█` `░` `▒` `▓`, and
 `[ ]-[ ]` room maps) stay one cell; Word wrap will not break those lines at
 the spaces inside the tiles.
 
