@@ -3704,8 +3704,8 @@ A word that fits nowhere on the row is split only when it is longer than
 every gap, and the rest of that word is dropped.
 Global **Word wrap** is a different option and is unchanged. When
 avoid is off, text paints normally and these choices are ignored.
-Avoid counts every character as one column, so Chinese, Japanese and Korean
-text can still run under a button.
+With `.width` over 100 a Chinese character on the edge of a hole is cut by the
+button, so the text can follow your finger sideways.
 
 **Margin (px)** (`.avoidbuttons margin N`, default **0**, at most 200):
 extra pixels around every hole. A button's own margin on its **Advanced**

@@ -1724,7 +1724,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			return;
 		}
 		int viewportCols = mCalculatedRowsInWindow;
-		String plain = peekWrapRowPlain(l, dataIndex);
+		String plain = peekWrapRowCells(l, dataIndex);
 		int n = plain.length();
 		int scrollCols = (int) Math.floor(mScrollX / (float) mOneCharWidth);
 		if (scrollCols < 0) {
@@ -1808,7 +1808,8 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		}
 	}
 
-	private String peekWrapRowPlain(final Line l, final int dataIndex) {
+	/** This wrap row, one char per display column. */
+	private String peekWrapRowCells(final Line l, final int dataIndex) {
 		mAvoidWrapPlain.setLength(0);
 		if (l == null || dataIndex < 0) {
 			return "";
@@ -1817,6 +1818,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (data == null) {
 			return "";
 		}
+		final char tail = maxScrollX() > 0f ? 'x' : ButtonTextFlow.WIDE_TAIL;
 		for (int i = dataIndex; i < data.size(); i++) {
 			Unit u = data.get(i);
 			if (u instanceof TextTree.Break || u instanceof TextTree.NewLine) {
@@ -1825,7 +1827,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			if (u instanceof TextTree.Text) {
 				String s = ((TextTree.Text) u).getString();
 				if (s != null) {
-					mAvoidWrapPlain.append(s);
+					CellWidth.appendCells(mAvoidWrapPlain, s, tail);
 				}
 			}
 		}
@@ -1950,51 +1952,32 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (s == null) {
 			s = "";
 		}
-		int n = s.codePointCount(0, s.length());
+		int n = text.charcount;
 		int workingcol = io[0];
 		int tapCol = io[1];
 		int searchPlainPos = io[2];
 		boolean doingLink = linkFlag[0];
-		int utf16 = 0;
 		int consumed = 0;
+		int linkedTo = 0;
 		while (consumed < n) {
 			ButtonTextFlow.Run run = avoidRunAt(workingcol + consumed);
-			int remaining = n - consumed;
-			int remainingCp = 0;
-			if (utf16 < s.length()) {
-				remainingCp = s.codePointCount(utf16, s.length());
-			}
-			if (remainingCp <= 0) {
-				break;
-			}
-			int take;
-			float dx;
-			float dy;
 			if (run == null) {
-				take = 1;
-				if (take > remainingCp) {
-					take = remainingCp;
-				}
-				utf16 = s.offsetByCodePoints(utf16, take);
-				consumed += take;
+				consumed++;
 				continue;
 			}
 			int src = workingcol + consumed - mAvoidSliceFrom;
-			take = run.srcEnd - src;
-			if (take > remaining) {
-				take = remaining;
-			}
-			if (take > remainingCp) {
-				take = remainingCp;
-			}
+			int take = Math.min(run.srcEnd - src, n - consumed);
 			if (take <= 0) {
 				break;
 			}
-			int utf16End = s.offsetByCodePoints(utf16, take);
+			// A wide glyph the gap or the pan cuts is drawn whole and clipped.
+			int utf16 = CellWidth.indexAtCell(s, consumed);
+			int utf16End = CellWidth.indexAfterCell(s, consumed + take - 1);
 			String piece = s.substring(utf16, utf16End);
+			int cutCells = consumed - CellWidth.cells(s, 0, utf16);
 			int destCol = run.destCol + (src - run.srcStart);
-			dx = avoidGlyphX(run, destCol);
-			dy = mAvoidY0 + run.visualRow * mPrefLineSize;
+			float dx = avoidGlyphX(run, destCol) - cutCells * mOneCharWidth;
+			float dy = mAvoidY0 + run.visualRow * mPrefLineSize;
 			c.save();
 			try {
 			clipAvoidGlyph(c, run, destCol);
@@ -2063,7 +2046,9 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				} else {
 					if (!osc8) {
 						doingLink = true;
-						mCurrentLink.append(piece);
+						// A cut glyph is in two pieces but once in the address.
+						mCurrentLink.append(s, Math.max(utf16, linkedTo), utf16End);
+						linkedTo = utf16End;
 					}
 					if (!scrollingGesture || mLinkMode == LINK_MODE.BACKGROUND) {
 						Rect r = new Rect();
@@ -2097,7 +2082,6 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			} finally {
 				c.restore();
 			}
-			utf16 = utf16End;
 			consumed += take;
 		}
 		io[0] = workingcol + n;
@@ -3053,12 +3037,12 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		int left;
 		int top;
 		int bottom;
-		if (avoidViewCell(broken, wrapSrc, mAvoidCellIo)) {
+		if (avoidViewCell(broken, CellWidth.cells(row, 0, wrapSrc), mAvoidCellIo)) {
 			left = (int) mAvoidCellIo[0];
 			top = (int) mAvoidCellIo[2];
 			bottom = (int) mAvoidCellIo[3];
-			int wrapEnd = visEnd - rowStart - 1;
-			if (wrapEnd > wrapSrc && avoidViewCell(broken, wrapEnd, mAvoidCellIo)) {
+			int wrapEnd = CellWidth.cells(row, 0, visEnd - rowStart) - 1;
+			if (wrapEnd > CellWidth.cells(row, 0, wrapSrc) && avoidViewCell(broken, wrapEnd, mAvoidCellIo)) {
 				int rightCell = (int) mAvoidCellIo[0] + mOneCharWidth;
 				if (rightCell > left) {
 					cells = Math.max(1, (rightCell - left) / Math.max(1, mOneCharWidth));

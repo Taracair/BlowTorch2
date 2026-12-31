@@ -11,6 +11,13 @@ import java.util.List;
  */
 public final class ButtonTextFlow {
 
+	/**
+	 * Second cell of a wide glyph that must stay in one gap with the first.
+	 * Not used while the canvas can pan sideways: keeping the glyph whole moves
+	 * the text after the hole by a cell at every other column of the pan.
+	 */
+	public static final char WIDE_TAIL = '\uFFFF';
+
 	private ButtonTextFlow() {
 	}
 
@@ -513,7 +520,8 @@ public final class ButtonTextFlow {
 				}
 				int take = snapTake(text, src, room[splitAt]);
 				if (take <= 0) {
-					break;
+					room[splitAt] = 0;
+					continue;
 				}
 				if (take > room[splitAt]) {
 					take = room[splitAt];
@@ -731,6 +739,9 @@ public final class ButtonTextFlow {
 		int end = src + take;
 		if (end > text.length()) {
 			return Math.max(0, text.length() - src);
+		}
+		if (end < text.length() && text.charAt(end) == WIDE_TAIL) {
+			return take - 1;
 		}
 		if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))
 				&& Character.isLowSurrogate(text.charAt(end))) {
