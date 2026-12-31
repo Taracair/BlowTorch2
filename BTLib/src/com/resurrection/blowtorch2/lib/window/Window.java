@@ -1950,7 +1950,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (s == null) {
 			s = "";
 		}
-		int n = text.charcount;
+		int n = s.codePointCount(0, s.length());
 		int workingcol = io[0];
 		int tapCol = io[1];
 		int searchPlainPos = io[2];
@@ -2240,8 +2240,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 
 	/** Pixel width of a text unit on the fixed cell grid.
 	 * Display cells come from {@link CellWidth} so a wide glyph's background
-	 * and link box cover both columns. {@code text.charcount} is still the
-	 * code-point count used for wrap/NAWS/selection columns. */
+	 * and link box cover both columns. */
 	private float cellWidth(final TextTree.Text text) {
 		if (text == null) {
 			return 0f;
@@ -2267,8 +2266,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	 * Draw {@code s} on a fixed terminal grid starting at {@code x}.
 	 * ASCII and Block Elements occupy one cell; East-Asian-wide and emoji
 	 * occupy two ({@link CellWidth}). Combining marks draw on the previous
-	 * glyph and do not advance. Wrap/NAWS still count one column per code
-	 * point, so a full row of emoji can overflow the canvas.
+	 * glyph and do not advance.
 	 * Block elements (U+2580–U+259F) are painted geometrically so maps stay
 	 * aligned even when the active font lacks those glyphs.
 	 * Returns the pixel advance for the whole run.
@@ -2554,6 +2552,27 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			drawTextOnGrid(c, s, x, y, mWeightPaint);
 		}
 		return drawnWidth;
+	}
+
+	/**
+	 * Highlight the selected part of one unit. {@code from} and {@code to} are
+	 * columns inside it, ends included. {@code linemode} is 1 for a one-row
+	 * selection, 2 for its first row, 3 in between, 4 for its last row.
+	 */
+	private void drawSelectionBehind(final Canvas c, final TextTree.Text text, final float x,
+			final float y, final int linemode, final int from, final int to) {
+		final String s = text.getString();
+		if (linemode < 1 || linemode > 4 || s == null) {
+			return;
+		}
+		final int a = linemode <= 2 ? CellWidth.indexAtCell(s, from) : 0;
+		final int b = linemode == 1 || linemode == 4
+				? CellWidth.indexAfterCell(s, to) : s.length();
+		if (a >= b) {
+			return;
+		}
+		c.drawRect(x + cellWidthPrefix(s, a), cellTop(y), x + cellWidthPrefix(s, b),
+				cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
 	}
 
 	private float gridAdvance(final CharSequence s) {
@@ -3024,13 +3043,9 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		String row = (mPrefixPickWrapRow >= 0 && mPrefixPickWrapRow < rows.size())
 				? rows.get(mPrefixPickWrapRow) : "";
 		mPrefixPickRowText = row;
-		int col0 = span.start - rowStart;
-		if (col0 < 0) {
-			col0 = 0;
-		}
 		int visStart = Math.max(span.start, rowStart);
 		int visEnd = Math.min(span.end, rowStart + row.length());
-		int cells = Math.max(1, visEnd - visStart);
+		int cells = Math.max(1, CellWidth.cells(row, visStart - rowStart, visEnd - rowStart));
 		int wrapSrc = visStart - rowStart;
 		if (wrapSrc < 0) {
 			wrapSrc = 0;
@@ -3050,7 +3065,8 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				}
 			}
 		} else {
-			left = (int) PrefixPickLoupe.cellLeft(col0, mOneCharWidth, mScrollX);
+			left = (int) PrefixPickLoupe.cellLeft(
+					CellWidth.cells(row, 0, wrapSrc), mOneCharWidth, mScrollX);
 			float a = bufferLineToScreenY(broken, 0f);
 			float b = bufferLineToScreenY(broken, mPrefLineSize);
 			top = (int) Math.min(a, b);
@@ -3155,10 +3171,15 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			return;
 		}
 		final float cell = mOneCharWidth;
-		for (int i = 0; i < row.length(); i++) {
-			c.drawText(row, i, i + 1,
-					PrefixPickLoupe.cellLeft(i, cell, mScrollX),
+		int col = 0;
+		for (int i = 0; i < row.length();) {
+			final int cp = row.codePointAt(i);
+			final int next = i + Character.charCount(cp);
+			c.drawText(row, i, next,
+					PrefixPickLoupe.cellLeft(col, cell, mScrollX),
 					baseline, mLoupeTextPaint);
+			col += CellWidth.cells(cp);
+			i = next;
 		}
 	}
 
@@ -4997,57 +5018,9 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 							tapCol = mCoalesceIo[1];
 							break;
 						}
-						if (theSelection  != null) {
-							switch(linemode) {
-							case 1:
-								int finishCol = workingcol + text.charcount;
-								if (finishCol > startcol && finishCol - 1 <= endcol){
-									if ((finishCol - startcol) < text.charcount) {
-										int overshoot = startcol - workingcol;
-										int overshootPixels = overshoot * mOneCharWidth;
-										c.drawRect(x + overshootPixels, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-									} else {
-										c.drawRect(x, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-									}
-								} else if (finishCol > endcol) {
-									if ((finishCol - endcol) < text.charcount) {
-										int overshoot = endcol - workingcol + 1;
-										int overshootPixels = overshoot * mOneCharWidth;
-										c.drawRect(x, cellTop(y), x + overshootPixels, cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-									} 
-								} 
-								break;
-							case 2:
-								finishCol = workingcol + text.charcount;
-								if (finishCol > startcol) {
-									if ((finishCol - startcol) < text.charcount) {
-										int overshoot = startcol - workingcol;
-										int overshootPixels = overshoot * mOneCharWidth;
-										c.drawRect(x + overshootPixels, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-									} else {
-										c.drawRect(x, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-									}
-								} 
-								break;
-							case 3:
-								
-								c.drawRect(x, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-								break;
-							case 4:
-								finishCol = workingcol + text.charcount;
-								if (finishCol >= endcol) {
-									if ((finishCol - endcol) < text.charcount) {
-										int overshoot = endcol - workingcol + 1;
-										int overshootPixels = overshoot * mOneCharWidth;
-										c.drawRect(x, cellTop(y), x + overshootPixels, cellBottom(y), mScrollerPaint);
-									}
-								} else {
-									c.drawRect(x, cellTop(y), x + cellWidth(text), cellBottom(y), mTextSelectionIndicatorBackgroundPaint);
-								}
-								break;
-							default:
-								break;
-							}
+						if (theSelection != null) {
+							drawSelectionBehind(c, text, x, y, linemode,
+									startcol - workingcol, endcol - workingcol);
 						}
 						
 						if (useBackground) {

@@ -55,10 +55,8 @@ public final class PrefixPickHit {
 			return null;
 		}
 		int start = rowStart(rows, wrapRow);
-		int col = visualCol;
-		if (col < 0) {
-			col = 0;
-		} else if (col >= row.length()) {
+		int col = CellWidth.indexAtCell(row, visualCol);
+		if (col >= row.length()) {
 			col = row.length() - 1;
 		}
 		int index = start + col;
