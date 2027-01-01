@@ -37,6 +37,7 @@ oneway interface IWindowCallback {
 	void clearText();
 	void updateSetting(String key,String value);
 	void setEncoding(String value);
+	void setWideAmbiguous(boolean wide);
 	void setLocalEcho(boolean enabled);
 	/**
 	 * The tappable-word rules are out of date: read them again.

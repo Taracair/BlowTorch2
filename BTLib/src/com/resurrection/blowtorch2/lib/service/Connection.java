@@ -2585,6 +2585,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 						"Connection.registerWindowCallback.setEncoding", e);
 			}
 		}
+		sendWideAmbiguous(callback);
 		//
 		// Extra-text slots always need a replay (they never parcel a buffer into
 		// initWindow). mainDisplay only needs one when the previous binder is
@@ -6738,6 +6739,9 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 			case encoding:
 				this.doUpdateEncoding((String) o.getValue());
 				break;
+			case ambiguous_wide:
+				sendWideAmbiguousToWindows();
+				break;
 			case terminal_width:
 			case terminal_height:
 				applyTerminalNaws();
@@ -7965,6 +7969,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 
 	/** The charset is stored on the option. Copy it onto the live connection. */
 	private void applyLoadedEncoding() {
+		sendWideAmbiguousToWindows();
 		if (mSettings == null || mSettings.getSettings() == null) {
 			return;
 		}
@@ -7977,6 +7982,25 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 			return;
 		}
 		doUpdateEncoding(value.toString());
+	}
+
+	private void sendWideAmbiguousToWindows() {
+		final ArrayList<IWindowCallback> windows;
+		synchronized (mWindowSynch) {
+			windows = new ArrayList<IWindowCallback>(mWindowCallbackMap.values());
+		}
+		for (IWindowCallback w : windows) {
+			sendWideAmbiguous(w);
+		}
+	}
+
+	private void sendWideAmbiguous(final IWindowCallback w) {
+		try {
+			w.setWideAmbiguous(readBoolOption("ambiguous_wide", false));
+		} catch (RemoteException e) {
+			com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logThrowable(
+					"Connection.sendWideAmbiguous", e);
+		}
 	}
 
 	/** Impelemntation of the system encoding settings handler.
@@ -8250,6 +8274,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		debug_telnet,
 		/** System encoding. */
 		encoding, 
+		/** East Asian Ambiguous characters take two columns. */
+		ambiguous_wide,
 		/** Window orientation. */
 		orientation, 
 		/** Keep screen on. */

@@ -46,6 +46,12 @@ public final class PrefixPickHit {
 
 	public static AlnumWordAt.Span spanOnRows(final String plain,
 			final List<String> rows, final int wrapRow, final int visualCol) {
+		return spanOnRows(plain, rows, wrapRow, visualCol, false);
+	}
+
+	public static AlnumWordAt.Span spanOnRows(final String plain,
+			final List<String> rows, final int wrapRow, final int visualCol,
+			final boolean wideAmbiguous) {
 		if (plain == null || plain.length() == 0 || rows == null
 				|| wrapRow < 0 || wrapRow >= rows.size()) {
 			return null;
@@ -55,7 +61,7 @@ public final class PrefixPickHit {
 			return null;
 		}
 		int start = rowStart(rows, wrapRow);
-		int col = CellWidth.indexAtCell(row, visualCol);
+		int col = CellWidth.indexAtCell(row, visualCol, wideAmbiguous);
 		if (col >= row.length()) {
 			col = row.length() - 1;
 		}

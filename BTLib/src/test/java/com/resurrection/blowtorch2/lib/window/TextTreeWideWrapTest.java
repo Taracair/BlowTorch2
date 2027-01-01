@@ -45,7 +45,7 @@ public class TextTreeWideWrapTest {
 		StringBuilder all = new StringBuilder();
 		for (String r : rows) {
 			assertTrue(cols + " cols, words=" + words + ": " + rows,
-					CellWidth.cells(words ? r.replaceAll(" +$", "") : r) <= cols);
+					CellWidth.cells(words ? r.replaceAll(" +$", "") : r, false) <= cols);
 			all.append(r);
 		}
 		assertEquals("no character lost", text, all.toString());
@@ -155,5 +155,60 @@ public class TextTreeWideWrapTest {
 		byte[] line = (HAN + "\n").getBytes("UTF-8");
 		tree.addBytesImpl(line);
 		assertEquals(line.length, tree.getTotalBytes());
+	}
+
+	/** As mud.pkuxkx.net sent it on 1 Jan 2027: a rectangle on a Chinese terminal. */
+	private static final String[] PKUXKX_NOTICE = {
+			"┌────玩家须知────────────────┐",
+			"│请注意：北大侠客行不欢迎未成年玩家，如果你还在读│",
+			"│中小学，请高考之后再来体验江湖生活。此类玩家一经│",
+			"│发现，将封禁至高考之后。                        │",
+			"└────────────────────────┘" };
+
+	private static TextTree notice(final int cols) throws Exception {
+		TextTree tree = new TextTree();
+		tree.setEncoding("UTF-8");
+		tree.setLinkify(false);
+		tree.setLineBreakAt(cols);
+		for (String row : PKUXKX_NOTICE) {
+			tree.addBytesImpl((row + "\n").getBytes("UTF-8"));
+		}
+		return tree;
+	}
+
+	private static int columns(final TextTree.Line line) {
+		int n = 0;
+		for (TextTree.Unit u : line.getData()) {
+			if (u instanceof TextTree.Text) {
+				n += u.charcount;
+			}
+		}
+		return n;
+	}
+
+	@Test
+	public void chineseFrameIsARectangleWhenWide() throws Exception {
+		TextTree tree = notice(80);
+		tree.setWideAmbiguous(true);
+		int seen = 0;
+		for (TextTree.Line line : tree.getLines()) {
+			if (columns(line) > 0) {
+				assertEquals(52, columns(line));
+				seen++;
+			}
+		}
+		assertEquals(PKUXKX_NOTICE.length, seen);
+	}
+
+	@Test
+	public void switchingTheWidthRewrapsAndComesBack() throws Exception {
+		TextTree tree = notice(51);
+		int before = tree.getBrokenLineCount();
+		tree.setWideAmbiguous(true);
+		assertEquals(before + PKUXKX_NOTICE.length, tree.getBrokenLineCount());
+		tree.addBytesImpl((PKUXKX_NOTICE[0] + "\n").getBytes("UTF-8"));
+		assertEquals(before + PKUXKX_NOTICE.length + 2, tree.getBrokenLineCount());
+		tree.setWideAmbiguous(false);
+		assertEquals(before + 1, tree.getBrokenLineCount());
 	}
 }

@@ -18,7 +18,7 @@ public class ButtonTextFlowWideTest {
 
 	private static String cells(final String s, final char tail) {
 		StringBuilder out = new StringBuilder();
-		CellWidth.appendCells(out, s, tail);
+		CellWidth.appendCells(out, s, tail, false);
 		return out.toString();
 	}
 
@@ -39,7 +39,7 @@ public class ButtonTextFlowWideTest {
 	public void oneCharPerColumn() {
 		assertEquals("a你.b", cells("a你b", '.'));
 		assertEquals("ex.", cells("e\u0301" + new String(Character.toChars(0x20000)), '.'));
-		assertEquals(CellWidth.cells(ROW), cells(ROW, 'x').length());
+		assertEquals(CellWidth.cells(ROW, false), cells(ROW, 'x').length());
 	}
 
 	/**
@@ -55,9 +55,9 @@ public class ButtonTextFlowWideTest {
 				int from = scroll / CELL;
 				for (ButtonTextFlow.Run r : runs(plain, from, between, false)) {
 					boolean right = r.destCol > 0;
-					int start = CellWidth.indexAtCell(ROW, from + r.srcStart);
-					int end = CellWidth.indexAfterCell(ROW, from + r.srcEnd - 1);
-					int cut = from + r.srcStart - CellWidth.cells(ROW, 0, start);
+					int start = CellWidth.indexAtCell(ROW, from + r.srcStart, false);
+					int end = CellWidth.indexAfterCell(ROW, from + r.srcEnd - 1, false);
+					int cut = from + r.srcStart - CellWidth.cells(ROW, 0, start, false);
 					float x = (right
 							? ButtonTextFlow.rightPocketViewX(r.destCol, r.destCol, 205, 300,
 									CELL, scroll)
@@ -69,7 +69,7 @@ public class ButtonTextFlowWideTest {
 						if (was != null) {
 							assertEquals(glyph + " at pan " + scroll, was, x + scroll, 0.01f);
 						}
-						x += CELL * CellWidth.cells(ROW.charAt(i));
+						x += CELL * CellWidth.cells(ROW.charAt(i), false);
 					}
 				}
 			}

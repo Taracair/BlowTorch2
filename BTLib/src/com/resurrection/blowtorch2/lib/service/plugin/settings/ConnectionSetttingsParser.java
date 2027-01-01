@@ -93,6 +93,7 @@ public class ConnectionSetttingsParser extends PluginParser {
 		process_system_commands,
 		process_semicolon,
 		slash_runs_lua,
+		ambiguous_wide,
 		echo_alias_updates,
 		keep_wifi_alive,
 		keep_cpu_awake,
@@ -558,6 +559,7 @@ public class ConnectionSetttingsParser extends PluginParser {
 							dooutput = true;
 						}
 						break;
+					case ambiguous_wide:
 					case fullscreen_editor:
 						if((Boolean)opt.getValue() != false) {
 							dooutput = true;

@@ -187,6 +187,7 @@ public class TextTree {
 
 	private int breakAt = 43;
 	private boolean wordWrap = true;
+	private boolean wideAmbiguous = false;
 	
 	private int brokenLineCount = 0;
 	
@@ -1303,7 +1304,8 @@ public class TextTree {
 					map = segmentLooksLikeAnsiMap();
 					mapKnown = true;
 				}
-				final int cut = CellWidth.fit(over.data, breakAt - before, before == 0);
+				final int cut = CellWidth.fit(over.data, breakAt - before, before == 0,
+						wideAmbiguous);
 				if (wordWrap && !map && breakBetweenWords(over, cut)) {
 					charsinline = 0;
 				} else if (cut < over.data.length()) {
@@ -1650,7 +1652,7 @@ public class TextTree {
 			
 			data = input;
 			// Display columns, the same count the painter advances by.
-			this.charcount = CellWidth.cells(data);
+			this.charcount = CellWidth.cells(data, wideAmbiguous);
 			try {
 				bin = data.getBytes(encoding);
 				this.bytecount = bin.length;
@@ -1671,7 +1673,7 @@ public class TextTree {
 					this.link = true;
 				}
 			}
-			this.charcount = CellWidth.cells(data);
+			this.charcount = CellWidth.cells(data, wideAmbiguous);
 			bytecount = bin.length;
 			this.type = UNIT_TYPE.TEXT;
 		}
@@ -2018,6 +2020,26 @@ public class TextTree {
 		if(doupdate) {
 			updateTree();
 		}
+	}
+
+	/** Count East Asian Ambiguous characters as two columns. */
+	public void setWideAmbiguous(final boolean wide) {
+		if (wide == wideAmbiguous) {
+			return;
+		}
+		wideAmbiguous = wide;
+		for (Line l : mLines) {
+			for (Unit u : l.mData) {
+				if (u instanceof Text) {
+					u.charcount = CellWidth.cells(((Text) u).data, wide);
+				}
+			}
+		}
+		updateTree();
+	}
+
+	public boolean isWideAmbiguous() {
+		return wideAmbiguous;
 	}
 
 	public boolean isWordWrap() {
@@ -2433,8 +2455,8 @@ public class TextTree {
 						plain.append(t.data);
 					}
 					final String s = plain.toString();
-					final int a = row == from.line ? CellWidth.indexAtCell(s, from.column) : 0;
-					final int b = row == to.line ? CellWidth.indexAfterCell(s, to.column) : s.length();
+					final int a = row == from.line ? CellWidth.indexAtCell(s, from.column, wideAmbiguous) : 0;
+					final int b = row == to.line ? CellWidth.indexAfterCell(s, to.column, wideAmbiguous) : s.length();
 					if (a < b) {
 						part.append(s, a, b);
 					}

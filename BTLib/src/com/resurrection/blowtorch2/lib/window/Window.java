@@ -123,6 +123,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	private static final int MESSAGE_RESETWITHDATA = 14;
 	/** Server took over echoing (telnet ECHO): hide what is typed. arg1 1 = local echo on. */
 	private static final int MESSAGE_LOCALECHO = 15;
+	private static final int MESSAGE_WIDEAMBIGUOUS = 120;
 	/** Scroll repeat rate inital value. */
 	private static final int SCROLL_REPEAT_RATE = 300;
 	/** Lua relative stack location -2. */
@@ -934,6 +935,9 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 					break;
 				case MESSAGE_ENCODINGCHANGED:
 					Window.this.updateEncoding((String) msg.obj);
+					break;
+				case MESSAGE_WIDEAMBIGUOUS:
+					Window.this.updateWideAmbiguous(msg.arg1 == 1);
 					break;
 				case MESSAGE_LOCALECHO:
 					Window.this.onLocalEchoChanged(msg.arg1 == 1);
@@ -1829,7 +1833,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			if (u instanceof TextTree.Text) {
 				String s = ((TextTree.Text) u).getString();
 				if (s != null) {
-					CellWidth.appendCells(mAvoidWrapPlain, s, tail);
+					CellWidth.appendCells(mAvoidWrapPlain, s, tail, wideAmbiguous());
 				}
 			}
 		}
@@ -1973,10 +1977,10 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				break;
 			}
 			// A wide glyph the gap or the pan cuts is drawn whole and clipped.
-			int utf16 = CellWidth.indexAtCell(s, consumed);
-			int utf16End = CellWidth.indexAfterCell(s, consumed + take - 1);
+			int utf16 = CellWidth.indexAtCell(s, consumed, wideAmbiguous());
+			int utf16End = CellWidth.indexAfterCell(s, consumed + take - 1, wideAmbiguous());
 			String piece = s.substring(utf16, utf16End);
-			int cutCells = consumed - CellWidth.cells(s, 0, utf16);
+			int cutCells = consumed - CellWidth.cells(s, 0, utf16, wideAmbiguous());
 			int destCol = run.destCol + (src - run.srcStart);
 			float dx = avoidGlyphX(run, destCol) - cutCells * mOneCharWidth;
 			float dy = mAvoidY0 + run.visualRow * mPrefLineSize;
@@ -2003,12 +2007,12 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 					break;
 				}
 				if (selected) {
-					c.drawRect(dx, cellTop(dy), dx + cellWidth(CellWidth.cells(piece)), cellBottom(dy),
+					c.drawRect(dx, cellTop(dy), dx + cellWidth(CellWidth.cells(piece, wideAmbiguous())), cellBottom(dy),
 							mTextSelectionIndicatorBackgroundPaint);
 				}
 			}
 			if (useBackground) {
-				c.drawRect(dx, cellTop(dy), dx + cellWidth(CellWidth.cells(piece)), cellBottom(dy), bgPaint);
+				c.drawRect(dx, cellTop(dy), dx + cellWidth(CellWidth.cells(piece, wideAmbiguous())), cellBottom(dy), bgPaint);
 			}
 			if (l == mSearchHighlightLine && mSearchMatchLen > 0
 					&& !mSearchMatchStarts.isEmpty() && piece.length() > 0) {
@@ -2057,7 +2061,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 						final float linkY = screenBaselineY(dy);
 						r.left = (int) dx;
 						r.top = (int) (linkY - textPaint.getTextSize());
-						r.right = (int) (dx + cellWidth(CellWidth.cells(piece)));
+						r.right = (int) (dx + cellWidth(CellWidth.cells(piece, wideAmbiguous())));
 						r.bottom = (int) (linkY + 5);
 						fillLinkBackground(c, r);
 						if (!scrollingGesture) {
@@ -2138,6 +2142,21 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	protected final void updateEncoding(final String value) {
 		mBuffer.setEncoding(value);
 		mHoldBuffer.setEncoding(value);
+	}
+
+	private void updateWideAmbiguous(final boolean wide) {
+		mHoldBuffer.setWideAmbiguous(wide);
+		if (!mSharedBufferFollower && mBuffer.isWideAmbiguous() != wide) {
+			mBuffer.setWideAmbiguous(wide);
+			jumpToZero();
+		}
+		invalidateLineTiles();
+		invalidate();
+		kickBufferFollower();
+	}
+
+	private boolean wideAmbiguous() {
+		return mBuffer != null && mBuffer.isWideAmbiguous();
 	}
 
 	/** Telnet ECHO changed hands. Only the main window has an input bar to hide,
@@ -2232,17 +2251,17 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (s == null || s.length() == 0) {
 			return 0f;
 		}
-		return cellWidth(CellWidth.cells(s));
+		return cellWidth(CellWidth.cells(s, wideAmbiguous()));
 	}
 
 	/** Pixel width of {@code s[0, utf16End)} on the display grid. */
 	private float cellWidthPrefix(final String s, final int utf16End) {
-		return cellWidth(CellWidth.cells(s, 0, utf16End));
+		return cellWidth(CellWidth.cells(s, 0, utf16End, wideAmbiguous()));
 	}
 
 	/** Pixel width of {@code s[utf16Start, utf16End)} on the display grid. */
 	private float cellWidthSpan(final String s, final int utf16Start, final int utf16End) {
-		return cellWidth(CellWidth.cells(s, utf16Start, utf16End));
+		return cellWidth(CellWidth.cells(s, utf16Start, utf16End, wideAmbiguous()));
 	}
 
 	/**
@@ -2374,7 +2393,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		mCoalesceRun.setLength(0);
 		TextTree.drainSamePaintText(unitIterator, first, mCoalesceRun, io);
 		if (useBackground && mCoalesceRun.length() > 0) {
-			c.drawRect(x, cellTop(y), x + cellWidth(CellWidth.cells(mCoalesceRun)),
+			c.drawRect(x, cellTop(y), x + cellWidth(CellWidth.cells(mCoalesceRun, wideAmbiguous())),
 					cellBottom(y), bgPaint);
 		}
 		return x + drawTextOnGrid(c, mCoalesceRun, x, y, textPaint);
@@ -2477,7 +2496,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			while (i < len) {
 				final int cp = Character.codePointAt(s, i);
 				final int charCount = Character.charCount(cp);
-				final int cols = CellWidth.cells(cp);
+				final int cols = CellWidth.cells(cp, wideAmbiguous());
 				final boolean isBlock = cp >= 0x2580 && cp <= 0x259F;
 				final float w = mGridWidths[i];
 
@@ -2496,18 +2515,24 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 
 				if (exactCell || fitsCell) {
 					c.drawText(s, i, i + charCount, cursor, baseline, paint);
-				} else if (cols == 2) {
-					c.save();
-					c.clipRect(cursor, lineTop, cursor + 2f * cell, lineBot);
-					drawGlyphInRoom(c, s, i, i + charCount, cursor, baseline, paint, w, 2f * cell);
-					c.restore();
 				} else if (isBlock) {
 					if (!overlayPass) {
 						c.save();
-						c.clipRect(cursor, lineTop, cursor + cell, lineBot);
-						drawBlockElement(c, cp, cursor, lineTop, lineBot, cell, paint);
+						c.clipRect(cursor, lineTop, cursor + cols * cell, lineBot);
+						drawBlockElement(c, cp, cursor, lineTop, lineBot, cols * cell, paint);
 						c.restore();
 					}
+				} else if (cols == 2) {
+					c.save();
+					c.clipRect(cursor, lineTop, cursor + 2f * cell, lineBot);
+					if (CellWidth.isAmbiguous(cp)) {
+						drawAmbiguousWide(c, s, i, i + charCount, cp, cursor, baseline, paint, w,
+								2f * cell);
+					} else {
+						drawGlyphInRoom(c, s, i, i + charCount, cursor, baseline, paint, w,
+								2f * cell);
+					}
+					c.restore();
 				} else if (mSqueezeToCells) {
 					drawGlyphInRoom(c, s, i, i + charCount, cursor, baseline, paint, w, cell);
 				} else {
@@ -2539,6 +2564,24 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		return drawnWidth;
 	}
 
+	/**
+	 * A frame piece has to touch the next one, so it is stretched over both
+	 * cells. Any other symbol keeps its shape and sits in the middle.
+	 */
+	private void drawAmbiguousWide(final Canvas c, final CharSequence s, final int start,
+			final int end, final int cp, final float x, final float baseline,
+			final Paint paint, final float w, final float room) {
+		if (w <= 0f || w > room || !CellWidth.joinsNeighbour(cp)) {
+			drawGlyphInRoom(c, s, start, end, x + Math.max(0f, (room - w) / 2f), baseline,
+					paint, w, room);
+			return;
+		}
+		final float was = paint.getTextScaleX();
+		paint.setTextScaleX(was * room / w);
+		c.drawText(s, start, end, x, baseline, paint);
+		paint.setTextScaleX(was);
+	}
+
 	/** Draw one glyph whose advance is {@code w}, narrowed to {@code room} if the face needs it. */
 	private void drawGlyphInRoom(final Canvas c, final CharSequence s, final int start,
 			final int end, final float x, final float baseline, final Paint paint,
@@ -2564,9 +2607,9 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (linemode < 1 || linemode > 4 || s == null) {
 			return;
 		}
-		final int a = linemode <= 2 ? CellWidth.indexAtCell(s, from) : 0;
+		final int a = linemode <= 2 ? CellWidth.indexAtCell(s, from, wideAmbiguous()) : 0;
 		final int b = linemode == 1 || linemode == 4
-				? CellWidth.indexAfterCell(s, to) : s.length();
+				? CellWidth.indexAfterCell(s, to, wideAmbiguous()) : s.length();
 		if (a >= b) {
 			return;
 		}
@@ -2581,7 +2624,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		if (mGridAsciiUniform && isPlainAscii(s, s.length())) {
 			return mOneCharWidth * s.length();
 		}
-		return mOneCharWidth * CellWidth.cells(s);
+		return mOneCharWidth * CellWidth.cells(s, wideAmbiguous());
 	}
 
 	private boolean blinkGlyphsHiddenThisUnit() {
@@ -3032,7 +3075,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			mPrefixPickRowText = rows.get(mPrefixPickWrapRow);
 		}
 		AlnumWordAt.Span span = PrefixPickHit.spanOnRows(plain, rows,
-				mPrefixPickWrapRow, visualCol);
+				mPrefixPickWrapRow, visualCol, wideAmbiguous());
 		if (span == null) {
 			return;
 		}
@@ -3044,7 +3087,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		mPrefixPickRowText = row;
 		int visStart = Math.max(span.start, rowStart);
 		int visEnd = Math.min(span.end, rowStart + row.length());
-		int cells = Math.max(1, CellWidth.cells(row, visStart - rowStart, visEnd - rowStart));
+		int cells = Math.max(1, CellWidth.cells(row, visStart - rowStart, visEnd - rowStart, wideAmbiguous()));
 		int wrapSrc = visStart - rowStart;
 		if (wrapSrc < 0) {
 			wrapSrc = 0;
@@ -3052,12 +3095,12 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		int left;
 		int top;
 		int bottom;
-		if (avoidViewCell(broken, CellWidth.cells(row, 0, wrapSrc), mAvoidCellIo)) {
+		if (avoidViewCell(broken, CellWidth.cells(row, 0, wrapSrc, wideAmbiguous()), mAvoidCellIo)) {
 			left = (int) mAvoidCellIo[0];
 			top = (int) mAvoidCellIo[2];
 			bottom = (int) mAvoidCellIo[3];
-			int wrapEnd = CellWidth.cells(row, 0, visEnd - rowStart) - 1;
-			if (wrapEnd > CellWidth.cells(row, 0, wrapSrc) && avoidViewCell(broken, wrapEnd, mAvoidCellIo)) {
+			int wrapEnd = CellWidth.cells(row, 0, visEnd - rowStart, wideAmbiguous()) - 1;
+			if (wrapEnd > CellWidth.cells(row, 0, wrapSrc, wideAmbiguous()) && avoidViewCell(broken, wrapEnd, mAvoidCellIo)) {
 				int rightCell = (int) mAvoidCellIo[0] + mOneCharWidth;
 				if (rightCell > left) {
 					cells = Math.max(1, (rightCell - left) / Math.max(1, mOneCharWidth));
@@ -3065,7 +3108,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			}
 		} else {
 			left = (int) PrefixPickLoupe.cellLeft(
-					CellWidth.cells(row, 0, wrapSrc), mOneCharWidth, mScrollX);
+					CellWidth.cells(row, 0, wrapSrc, wideAmbiguous()), mOneCharWidth, mScrollX);
 			float a = bufferLineToScreenY(broken, 0f);
 			float b = bufferLineToScreenY(broken, mPrefLineSize);
 			top = (int) Math.min(a, b);
@@ -3174,12 +3217,16 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		for (int i = 0; i < row.length();) {
 			final int cp = row.codePointAt(i);
 			final int next = i + Character.charCount(cp);
-			final int cols = CellWidth.cells(cp);
-			drawGlyphInRoom(c, row, i, next,
-					PrefixPickLoupe.cellLeft(col, cell, mScrollX),
-					baseline, mLoupeTextPaint,
-					mSqueezeToCells ? mLoupeTextPaint.measureText(row, i, next) : 0f,
-					Math.max(1, cols) * cell);
+			final int cols = CellWidth.cells(cp, wideAmbiguous());
+			final float left = PrefixPickLoupe.cellLeft(col, cell, mScrollX);
+			if (cols == 2 && CellWidth.isAmbiguous(cp)) {
+				drawAmbiguousWide(c, row, i, next, cp, left, baseline, mLoupeTextPaint,
+						mLoupeTextPaint.measureText(row, i, next), 2f * cell);
+			} else {
+				drawGlyphInRoom(c, row, i, next, left, baseline, mLoupeTextPaint,
+						mSqueezeToCells ? mLoupeTextPaint.measureText(row, i, next) : 0f,
+						Math.max(1, cols) * cell);
+			}
 			col += cols;
 			i = next;
 		}
@@ -6906,6 +6953,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 
 	public void setBuffer(TextTree buffer) {
 		boolean linkify = mBuffer != null && mBuffer.isLinkify();
+		final boolean wide = wideAmbiguous();
 		this.mBuffer = buffer;
 		if (this.mBuffer != null) {
 			this.mBuffer.setLinkify(linkify);
@@ -6917,6 +6965,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				this.mBuffer.setDimRepeatedWindow(mDimRepeatedWindow);
 				this.mBuffer.setDimRepeatedLines(mDimRepeatedLines);
 				this.mBuffer.setOsc8Links(mOsc8Links);
+				this.mBuffer.setWideAmbiguous(wide);
 			}
 		}
 		// Pointer swap only — without a draw kick, a window that already laid
@@ -7542,6 +7591,10 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		
 		public void setEncoding(String value) {
 			mHandler.sendMessage(mHandler.obtainMessage(MESSAGE_ENCODINGCHANGED,value));
+		}
+
+		public void setWideAmbiguous(boolean wide) {
+			mHandler.sendMessage(mHandler.obtainMessage(MESSAGE_WIDEAMBIGUOUS, wide ? 1 : 0, 0));
 		}
 
 		public void setLocalEcho(boolean enabled) {

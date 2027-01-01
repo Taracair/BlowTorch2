@@ -32,12 +32,12 @@ public class TextTreeSelectionTest {
 	public void everyCellOfAWordSelectsThatWord() throws Exception {
 		for (String w : new String[] { "sword", "zażółć", "привет", "你好世界" }) {
 			TextTree t = tree("look " + w + " ok\n", 80);
-			for (int c = 5; c < 5 + CellWidth.cells(w); c++) {
+			for (int c = 5; c < 5 + CellWidth.cells(w, false); c++) {
 				assertEquals(w + " at " + c, w, word(t, 0, c));
 			}
-			assertEquals("the space after a word", w, word(t, 0, 5 + CellWidth.cells(w)));
+			assertEquals("the space after a word", w, word(t, 0, 5 + CellWidth.cells(w, false)));
 			assertEquals("first word of the line", "look", word(t, 0, 0));
-			assertEquals("last word of the line", "ok", word(t, 0, 7 + CellWidth.cells(w)));
+			assertEquals("last word of the line", "ok", word(t, 0, 7 + CellWidth.cells(w, false)));
 		}
 	}
 
@@ -81,5 +81,14 @@ public class TextTreeSelectionTest {
 		String row = "你好 sword";
 		assertEquals("sword", PrefixPickHit.wordOnLine(row, 0, 5, 0));
 		assertEquals("你好", PrefixPickHit.wordOnLine(row, 0, 3, 0));
+	}
+
+	@Test
+	public void wideFramesCopyWhatIsUnderTheFinger() throws Exception {
+		TextTree t = tree("│你好│ sword │\n", 80);
+		t.setWideAmbiguous(true);
+		assertEquals("你好", copy(t, 0, 2, 0, 5));
+		assertEquals("│", copy(t, 0, 6, 0, 7));
+		assertEquals("sword", word(t, 0, 9));
 	}
 }

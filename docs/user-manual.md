@@ -113,6 +113,12 @@ A Chinese, Japanese or Korean character takes two columns, like in other
 terminals, and lines wrap by those columns. With **Word wrap** on, a Chinese
 or Japanese line may break between any two characters. Korean breaks at spaces.
 
+If a Chinese, Japanese or Korean world sends tables whose right edge is ragged,
+turn on **Options → Connection → Wide frames and symbols**. Such worlds count
+`─ │ ┌ □ ★ “ …` as two columns. It is off by default and saved per world; leave
+it off elsewhere, because it also makes Greek and Cyrillic letters, and some
+accented ones such as `é`, two columns wide.
+
 **Edit buttons:** long-press ⋮, or ⋮ → **Edit buttons**. Tap an empty
 cell — that drops a blank tile. Tap the tile to select it, tap again for
 Move / Edit / Copy / Delete, choose **Edit** to edit the button.
