@@ -2,6 +2,7 @@ package com.resurrection.blowtorch2.lib.mapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -153,6 +154,23 @@ public class MapperView extends View {
 	private final Path arrowPath = new Path();
 	/** {@link #tiles} by id: every frame looks up both ends of every exit. */
 	private final Map<String, MapTile> drawnById = new HashMap<String, MapTile>();
+	/** Exits between two rooms of the drawn floor, in room order. */
+	private final List<DrawnLink> drawnLinks = new ArrayList<DrawnLink>();
+
+	private static final class DrawnLink {
+		final MapTile from;
+		final MapTile to;
+		final MapExit exit;
+
+		DrawnLink(MapTile from, MapTile to, MapExit exit) {
+			this.from = from;
+			this.to = to;
+			this.exit = exit;
+		}
+	}
+
+	/** First room in each cell of the drawn floor. */
+	private final Map<Long, MapTile> drawnByCell = new HashMap<Long, MapTile>();
 	private final List<LinkBadge> linkBadges = new ArrayList<LinkBadge>();
 	/**
 	 * Label boxes already put down this frame. Links are labelled at their own
@@ -160,7 +178,7 @@ public class MapperView extends View {
 	 * exactly, and neighbouring links land close enough to overlap. Each new
 	 * label is stepped aside until it sits clear of these.
 	 */
-	private final List<RectF> placedLabels = new ArrayList<RectF>();
+	private final BoxIndex placedLabels = new BoxIndex();
 	private final List<InterLevelBadge> interLevelBadges = new ArrayList<InterLevelBadge>();
 	private final java.util.HashSet<String> pathHighlightIds = new java.util.HashSet<String>();
 
@@ -327,6 +345,7 @@ public class MapperView extends View {
 					@Override
 					public void onScaleEnd(ScaleGestureDetector detector) {
 						scaling = false;
+						invalidate();
 					}
 				});
 
@@ -436,9 +455,26 @@ public class MapperView extends View {
 	public void setTiles(List<MapTile> tiles) {
 		this.tiles = tiles != null ? new ArrayList<MapTile>(tiles) : new ArrayList<MapTile>();
 		drawnById.clear();
+		drawnByCell.clear();
 		for (MapTile tile : this.tiles) {
+			if (tile != null && !drawnByCell.containsKey(cellKey(tile.getGridX(), tile.getGridY()))) {
+				drawnByCell.put(cellKey(tile.getGridX(), tile.getGridY()), tile);
+			}
 			if (tile != null && tile.getId() != null && !drawnById.containsKey(tile.getId())) {
 				drawnById.put(tile.getId(), tile);
+			}
+		}
+		drawnLinks.clear();
+		for (MapTile tile : this.tiles) {
+			if (tile == null || tile.getExits() == null) {
+				continue;
+			}
+			for (MapExit exit : tile.getExits()) {
+				MapTile dest = exit != null && exit.getCommand() != null
+						? findTile(exit.getToId()) : null;
+				if (dest != null) {
+					drawnLinks.add(new DrawnLink(tile, dest, exit));
+				}
 			}
 		}
 		if (!centeredOnce && currentTileId != null) {
@@ -723,14 +759,16 @@ public class MapperView extends View {
 
 		// Floor names hang off the tile: 14 characters at most, see truncate().
 		float tileReach = cs + 14f * Math.max(7f, 8.5f * scale);
+		float inset = (cs - bs) * 0.5f;
+		int width = getWidth();
+		int height = getHeight();
 		for (MapTile tile : tiles) {
 			if (tile == null) {
 				continue;
 			}
-			float left = bodyLeft(tile.getGridX());
-			float top = bodyTop(tile.getGridY());
-			if (isOutOfView(left, top, left + bs, top + bs, tileReach,
-					getWidth(), getHeight())) {
+			float left = offsetX + tile.getGridX() * cs + inset;
+			float top = offsetY + tile.getGridY() * cs + inset;
+			if (isOutOfView(left, top, left + bs, top + bs, tileReach, width, height)) {
 				continue;
 			}
 			tmpRect.set(left, top, left + bs, top + bs);
@@ -782,48 +820,47 @@ public class MapperView extends View {
 		if (scale < 0.4f) {
 			return;
 		}
-		Map<String, List<String>> grouped = new HashMap<String, List<String>>();
+		linkPaint.setStrokeCap(Paint.Cap.ROUND);
+		linkLabelPaint.setTextSize(Math.max(7f, (pathsLayout ? 9.5f : 8f) * scale));
+		// A label is up to 36 characters and may slide its own width along the link.
+		float linkReach = bodySize + 45f * linkLabelPaint.getTextSize();
+		// In room order, so a label keeps its place while the map is panned.
+		Map<String, List<String>> grouped = new LinkedHashMap<String, List<String>>();
 		// Commands proved by actually walking them, kept beside the raw list so
 		// tap handling and the overflow popup still see plain commands.
 		Map<String, Set<String>> walked = new HashMap<String, Set<String>>();
-		for (MapTile tile : tiles) {
-			if (tile == null || tile.getExits() == null) {
+		float cs = cellSize();
+		float half = cs * 0.5f;
+		int width = getWidth();
+		int height = getHeight();
+		for (DrawnLink link : drawnLinks) {
+			if (isOutOfView(offsetX + link.from.getGridX() * cs + half,
+					offsetY + link.from.getGridY() * cs + half,
+					offsetX + link.to.getGridX() * cs + half,
+					offsetY + link.to.getGridY() * cs + half, linkReach, width, height)) {
 				continue;
 			}
-			for (MapExit exit : tile.getExits()) {
-				if (exit == null || exit.getToId() == null || exit.getCommand() == null) {
-					continue;
+			String key = link.from.getId() + "\0" + link.to.getId();
+			List<String> cmds = grouped.get(key);
+			if (cmds == null) {
+				cmds = new ArrayList<String>();
+				grouped.put(key, cmds);
+			}
+			String cmd = link.exit.getCommand().trim();
+			if (cmd.length() > 0 && !cmds.contains(cmd)) {
+				cmds.add(cmd);
+			}
+			if (cmd.length() > 0 && link.exit.isVerified()) {
+				Set<String> proved = walked.get(key);
+				if (proved == null) {
+					proved = new HashSet<String>();
+					walked.put(key, proved);
 				}
-				MapTile dest = findTile(exit.getToId());
-				if (dest == null) {
-					continue;
-				}
-				String key = tile.getId() + "\0" + dest.getId();
-				List<String> cmds = grouped.get(key);
-				if (cmds == null) {
-					cmds = new ArrayList<String>();
-					grouped.put(key, cmds);
-				}
-				String cmd = exit.getCommand().trim();
-				if (cmd.length() > 0 && !cmds.contains(cmd)) {
-					cmds.add(cmd);
-				}
-				if (cmd.length() > 0 && exit.isVerified()) {
-					Set<String> proved = walked.get(key);
-					if (proved == null) {
-						proved = new HashSet<String>();
-						walked.put(key, proved);
-					}
-					proved.add(cmd);
-				}
+				proved.add(cmd);
 			}
 		}
 
-		linkPaint.setStrokeCap(Paint.Cap.ROUND);
-		linkLabelPaint.setTextSize(Math.max(7f, (pathsLayout ? 9.5f : 8f) * scale));
 		java.util.HashSet<String> drawnUndirected = new java.util.HashSet<String>();
-		// A label is up to 36 characters and may slide its own width along the link.
-		float linkReach = bodySize + 45f * linkLabelPaint.getTextSize();
 
 		for (Map.Entry<String, List<String>> e : grouped.entrySet()) {
 			String key = e.getKey();
@@ -847,9 +884,6 @@ public class MapperView extends View {
 			float fromCy = cellCenterY(from.getGridY());
 			float toCx = cellCenterX(to.getGridX());
 			float toCy = cellCenterY(to.getGridY());
-			if (isOutOfView(fromCx, fromCy, toCx, toCy, linkReach, getWidth(), getHeight())) {
-				continue;
-			}
 			float dx = toCx - fromCx;
 			float dy = toCy - fromCy;
 			float len = (float) Math.sqrt(dx * dx + dy * dy);
@@ -1022,7 +1056,7 @@ public class MapperView extends View {
 
 		canvas.drawRoundRect(tmpRect, 4f * scale, 4f * scale, linkLabelBg);
 		canvas.drawText(label, cx, cy, linkLabelPaint);
-		placedLabels.add(new RectF(tmpRect));
+		placedLabels.add(tmpRect.left, tmpRect.top, tmpRect.right, tmpRect.bottom);
 		if (cmds.size() > MAX_VISIBLE_LINK_LABELS) {
 			LinkBadge badge = new LinkBadge(fromId, toId, cmds);
 			badge.bounds.set(tmpRect);
@@ -1066,12 +1100,8 @@ public class MapperView extends View {
 	}
 
 	private boolean overlapsPlacedLabel(RectF candidate) {
-		for (int i = 0; i < placedLabels.size(); i++) {
-			if (RectF.intersects(placedLabels.get(i), candidate)) {
-				return true;
-			}
-		}
-		return false;
+		return placedLabels.overlaps(candidate.left, candidate.top, candidate.right,
+				candidate.bottom);
 	}
 
 	/**
@@ -1249,12 +1279,11 @@ public class MapperView extends View {
 
 	/** Tile occupying a grid cell on the drawn level, or null. */
 	private MapTile tileAt(int gridX, int gridY) {
-		for (MapTile t : tiles) {
-			if (t != null && t.getGridX() == gridX && t.getGridY() == gridY) {
-				return t;
-			}
-		}
-		return null;
+		return drawnByCell.get(cellKey(gridX, gridY));
+	}
+
+	private static long cellKey(int gridX, int gridY) {
+		return ((long) gridX << 32) | (gridY & 0xffffffffL);
 	}
 
 	private void ensureDashForScale(Paint paint) {
@@ -1759,14 +1788,55 @@ public class MapperView extends View {
 			return;
 		}
 		float pad = Math.max(2f, bs * 0.08f);
-		int maxW = Math.max(8, (int) (bs - pad * 2f));
 		float maxH = bs - pad * 2f;
 		if (maxH < 8f) {
 			return;
 		}
+		TitleLayout title = titleLayouts.get(label);
+		// Mid-pinch the old layout is stretched; the lifted finger redraws it exactly.
+		if (title == null || (!scaling && (title.bodySize != bs || title.spread != pathsLayout))) {
+			if (titleLayouts.size() >= MAX_TITLE_LAYOUTS) {
+				titleLayouts.clear();
+			}
+			title = fitTitle(label, bs, pad, maxH);
+			titleLayouts.put(label, title);
+		}
+		float stretch = bs / title.bodySize;
+		textPaint.setTextSize(title.textSize);
+		canvas.save();
+		canvas.clipRect(left + pad, top + pad, left + bs - pad, top + bs - pad);
+		float dy = top + pad + Math.max(0f, (maxH - title.layout.getHeight() * stretch) * 0.5f);
+		canvas.translate(left + pad, dy);
+		if (stretch != 1f) {
+			canvas.scale(stretch, stretch);
+		}
+		title.layout.draw(canvas);
+		canvas.restore();
+	}
+
+	private static final int MAX_TITLE_LAYOUTS = 4000;
+
+	/** Fitted titles by text. Fitting one builds up to 12 layouts, once per size and not per frame. */
+	private final Map<String, TitleLayout> titleLayouts = new HashMap<String, TitleLayout>();
+
+	private static final class TitleLayout {
+		final StaticLayout layout;
+		final float textSize;
+		final float bodySize;
+		final boolean spread;
+
+		TitleLayout(StaticLayout layout, float textSize, float bodySize, boolean spread) {
+			this.layout = layout;
+			this.textSize = textSize;
+			this.bodySize = bodySize;
+			this.spread = spread;
+		}
+	}
+
+	private TitleLayout fitTitle(String label, float bs, float pad, float maxH) {
+		int maxW = Math.max(8, (int) (bs - pad * 2f));
 		float maxSize = Math.max(8f, 12f * scale * (pathsLayout ? 0.95f : 1f));
 		float minSize = Math.max(6f, 6.5f * scale);
-		StaticLayout layout = null;
 		float lo = minSize;
 		float hi = maxSize;
 		// Largest font that still fits in ≤3 lines within the tile height.
@@ -1780,18 +1850,15 @@ public class MapperView extends View {
 				hi = mid;
 			}
 		}
-		textPaint.setTextSize(lo);
-		layout = buildTileTitleLayout(label, maxW, true);
+		float size = lo;
+		textPaint.setTextSize(size);
+		StaticLayout layout = buildTileTitleLayout(label, maxW, true);
 		if (layout.getHeight() > maxH) {
-			textPaint.setTextSize(minSize);
+			size = minSize;
+			textPaint.setTextSize(size);
 			layout = buildTileTitleLayout(label, maxW, true);
 		}
-		canvas.save();
-		canvas.clipRect(left + pad, top + pad, left + bs - pad, top + bs - pad);
-		float dy = top + pad + Math.max(0f, (maxH - layout.getHeight()) * 0.5f);
-		canvas.translate(left + pad, dy);
-		layout.draw(canvas);
-		canvas.restore();
+		return new TitleLayout(layout, size, bs, pathsLayout);
 	}
 
 	private StaticLayout buildTileTitleLayout(String label, int maxW,
