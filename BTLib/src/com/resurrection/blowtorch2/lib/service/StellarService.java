@@ -686,7 +686,7 @@ public class StellarService extends Service {
 	 * <p>Measured on-device with a live FGS: WAKE_LOCK appop duration was ~16s
 	 * then released. {@link #noteConnectionStarted} used to run before
 	 * {@code mIsConnected}, and {@link #scheduleDurationRefresh} treated that
-	 * as idle and dropped the lock. Handler delays ({@code .wait}, the 100ms
+	 * as idle and dropped the lock. Handler delays ({@code .wait}, the
 	 * socket poll, {@code java.util.Timer}) then freeze in suspend.
 	 */
 	final void syncCpuWakeLock() {
