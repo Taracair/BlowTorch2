@@ -215,7 +215,9 @@ public class MapperOverlayController
 	private void rememberFloatGeometry() {
 		MainWindow activity = host != null ? host.getMainWindow() : null;
 		String key = visibilityKeyForWorld();
-		if (activity == null || key == null || fullscreen) {
+		// Closing a map that was never opened: nothing was placed, nothing to keep.
+		if (activity == null || key == null || fullscreen
+				|| floatWidth <= 0 || floatHeight <= 0) {
 			return;
 		}
 		activity.getSharedPreferences(UI_PREFS, 0).edit()
@@ -3689,6 +3691,8 @@ public class MapperOverlayController
 					@Override
 					public void onClick(DialogInterface dialog, int which) {
 						lastShownGmcpConflictKey = null;
+						// A load already running still holds this question.
+						refresher.supersede();
 						if (which == 0) {
 							host.runMapCommand("gmcp apply");
 						} else if (which == 1) {
@@ -3726,15 +3730,97 @@ public class MapperOverlayController
 	 * @return true when the snapshot was applied, including its map refresh
 	 */
 	public boolean pullSnapshotFromService() {
-		if (host == null) {
-			return false;
+		refresher.supersede();
+		Snapshot loaded = loadSnapshot();
+		return loaded != null && applySnapshot(loaded);
+	}
+
+	/**
+	 * The service says the map changed: once per room walked. Measured on an
+	 * emulator with 500 rooms: pulling it here cost the UI thread 145 ms a room,
+	 * with the map closed (issue #11).
+	 */
+	public void onServiceMapChanged(final boolean conflictPending) {
+		// A question already shown: only a snapshot can say it is settled. The hint
+		// may come from another connected world.
+		if (MapSnapshotRefresher.hintNeedsSnapshot(visible, visibilityRestored,
+				conflictPending || lastShownGmcpConflictKey != null)) {
+			refresher.request();
 		}
-		String json = host.fetchMapperSnapshotJson();
-		if (json == null || json.length() == 0) {
-			return false;
+	}
+
+	private static final class Snapshot {
+		final org.json.JSONObject root;
+		final MudMap map;
+
+		Snapshot(final org.json.JSONObject root, final MudMap map) {
+			this.root = root;
+			this.map = map;
+		}
+	}
+
+	private static final java.util.concurrent.Executor SNAPSHOT_LOADER =
+			java.util.concurrent.Executors.newSingleThreadExecutor(
+					new java.util.concurrent.ThreadFactory() {
+						@Override
+						public Thread newThread(final Runnable r) {
+							Thread t = new Thread(r, "bt-map-snapshot");
+							t.setDaemon(true);
+							return t;
+						}
+					});
+
+	private final android.os.Handler snapshotHandler =
+			new android.os.Handler(android.os.Looper.getMainLooper());
+
+	private final MapSnapshotRefresher<Snapshot> refresher =
+			new MapSnapshotRefresher<Snapshot>(new MapSnapshotRefresher.Source<Snapshot>() {
+				@Override
+				public Snapshot load() {
+					return loadSnapshot();
+				}
+
+				@Override
+				public void apply(final Snapshot loaded) {
+					MainWindow activity = host != null ? host.getMainWindow() : null;
+					if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+						return;
+					}
+					applySnapshot(loaded);
+				}
+
+				@Override
+				public String world() {
+					return host != null ? host.getConnectionHost() : null;
+				}
+			}, SNAPSHOT_LOADER, new java.util.concurrent.Executor() {
+				@Override
+				public void execute(final Runnable r) {
+					snapshotHandler.post(r);
+				}
+			});
+
+	/** Any thread: touches no field but {@link #host}. */
+	private Snapshot loadSnapshot() {
+		if (host == null) {
+			return null;
 		}
 		try {
+			String json = host.fetchMapperSnapshotJson();
+			if (json == null || json.length() == 0) {
+				return null;
+			}
 			org.json.JSONObject root = new org.json.JSONObject(json);
+			return new Snapshot(root, MapStore.fromJson(root));
+		} catch (Exception e) {
+			android.util.Log.w("BlowTorch", "mapper snapshot parse failed", e);
+			return null;
+		}
+	}
+
+	private boolean applySnapshot(final Snapshot loaded) {
+		try {
+			org.json.JSONObject root = loaded.root;
 			snapshotRecording = root.optBoolean("recording", false);
 			snapshotFollow = root.optBoolean("follow", true);
 			sessionEditMode = root.optBoolean("editMode", sessionEditMode);
@@ -3767,7 +3853,7 @@ public class MapperOverlayController
 				// UI-side copy when a live controller exists in-process.
 				controller.applyCombinedMoveEffects(me);
 			}
-			snapshotMap = MapStore.fromJson(json);
+			snapshotMap = loaded.map;
 			// Now the world is known, so a deferred restore can finally run.
 			restoreVisibility();
 			restoreFloatGeometry();
@@ -3776,7 +3862,7 @@ public class MapperOverlayController
 			refreshFromController();
 			return true;
 		} catch (Exception e) {
-			android.util.Log.w("BlowTorch", "mapper snapshot parse failed", e);
+			android.util.Log.w("BlowTorch", "mapper snapshot apply failed", e);
 			return false;
 		}
 	}

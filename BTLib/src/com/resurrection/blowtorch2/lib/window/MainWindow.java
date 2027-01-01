@@ -7847,11 +7847,13 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 
 				@Override
 				public String fetchMapperSnapshotJson() {
-					if (service == null) {
+					// Also called off the UI thread, which clears the field.
+					final IConnectionBinder binder = service;
+					if (binder == null) {
 						return "";
 					}
 					try {
-						String json = service.getMapperSnapshotJson();
+						String json = binder.getMapperSnapshotJson();
 						return json != null ? json : "";
 					} catch (RemoteException e) {
 						return "";
@@ -8685,8 +8687,11 @@ public class MainWindow extends AppCompatActivity implements MainWindowCallback,
 		case 3:
 			mapperOverlay.toggle();
 			break;
-		case 4:
-			mapperOverlay.pullSnapshotFromService();
+		case MapperController.UI_MAP_CHANGED:
+			mapperOverlay.onServiceMapChanged(false);
+			break;
+		case MapperController.UI_MAP_CHANGED_CONFLICT:
+			mapperOverlay.onServiceMapChanged(true);
 			break;
 		case 5: {
 			// Zoom request from service (.map zoom …)

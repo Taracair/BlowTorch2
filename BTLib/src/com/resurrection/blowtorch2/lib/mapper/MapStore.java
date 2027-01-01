@@ -679,7 +679,10 @@ public final class MapStore {
 	}
 
 	public static MudMap fromJson(String json) throws JSONException {
-		JSONObject root = new JSONObject(json);
+		return fromJson(new JSONObject(json));
+	}
+
+	public static MudMap fromJson(JSONObject root) throws JSONException {
 		MudMap map = new MudMap();
 		map.setId(root.optString("id", map.getId()));
 		map.setName(root.optString("name", null));
