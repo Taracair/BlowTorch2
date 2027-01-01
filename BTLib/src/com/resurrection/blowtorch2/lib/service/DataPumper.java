@@ -64,14 +64,15 @@ public class DataPumper extends Thread {
 	private static final int MILLIS_PER_SECOND = 1000;
 	/** Socket buffer size. */
 	private static final int SOCKET_BUFFER_SIZE = 1024;
-	/** No throttling delay. */
-	private static final int NO_THROTTLE_DELAY = 100;
 	/** Throttling delay. */
 	private static final int THROTTLE_DELAY = 1500;
 	/** Working buffer size for the decompression routine. */
 	private static final int DECOMPRESSION_BUFFER_SIZE = 256;
 	/** The handler for this thread. */
 	private Handler mHandler = null;
+	private final ReadPace mPace = new ReadPace();
+	/** Wait before the next read, set by each read. */
+	private int mNextReadDelay = ReadPace.NORMAL_MS;
 	/** The input stream from the socket. */
 	private InputStream mReader = null;
 	/** The handler to communicate progress and data with. */
@@ -438,6 +439,9 @@ public class DataPumper extends Thread {
 				mHandler.removeMessages(MESSAGE_RETRIEVE);
 				break;
 			case MESSAGE_COMPRESS:
+				// The answer the long wait was for; read on.
+				mHandler.removeMessages(MESSAGE_RETRIEVE);
+				mNextReadDelay = ReadPace.NORMAL_MS;
 				try {
 					useCompression((byte[]) msg.obj);
 				} catch (UnsupportedEncodingException e) {
@@ -454,7 +458,7 @@ public class DataPumper extends Thread {
 					&& msg.what != MESSAGE_END) {
 				//only send if there are no messages already in queue.
 				if (!mThrottle) {
-					mHandler.sendEmptyMessageDelayed(MESSAGE_RETRIEVE, NO_THROTTLE_DELAY);
+					mHandler.sendEmptyMessageDelayed(MESSAGE_RETRIEVE, mNextReadDelay);
 				} else {
 					mHandler.sendEmptyMessageDelayed(MESSAGE_RETRIEVE, THROTTLE_DELAY);
 				}
@@ -619,6 +623,8 @@ public class DataPumper extends Thread {
 				return;
 			}
 
+			mNextReadDelay = mCompressed ? mPace.afterCompressed() : mPace.afterPlain(data);
+
 			if (mCompressed) {
 				data = doDecompress(data);
 				if (data == null) { return; }
@@ -677,6 +683,7 @@ public class DataPumper extends Thread {
 				ByteBuffer b = ByteBuffer.allocate(length);
 				b.put(data, pos, length);
 				b.rewind();
+				mNextReadDelay = mPace.afterPlain(b.array());
 				if (mReportTo != null) {
 					Message msg = mReportTo.obtainMessage(Connection.MESSAGE_PROCESS, b.array()); //get a send data message.
 					synchronized (mReportTo) {
