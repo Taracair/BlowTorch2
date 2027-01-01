@@ -276,6 +276,8 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 	private int mWidth = 1;
 	/** The measured width of one character using the preference font size. */
 	private int mOneCharWidth = 1;
+	/** Proportional face: glyphs wider than their cells are drawn narrower, not cut. */
+	private boolean mSqueezeToCells;
 	/** The display density of the device's display panel. */
 	private float mDensity;
 	/** The LuaState associated with this window. */
@@ -2175,15 +2177,12 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		featurePaint.setTypeface(mPrefFont);
 		applyTerminalFontFeatures(featurePaint);
 		featurePaint.setTextSize(mPrefFontSize);
-		// Use the wider of common mono glyphs so proportional fallbacks still grid.
 		float w = featurePaint.measureText("W");
-		float m = featurePaint.measureText("M");
-		float sp = featurePaint.measureText(" ");
-		float zero = featurePaint.measureText("0");
-		mOneCharWidth = (int) Math.ceil(Math.max(Math.max(w, m), Math.max(sp, zero)));
-		if (mOneCharWidth < 1) {
-			mOneCharWidth = 1;
-		}
+		float i = featurePaint.measureText("i");
+		mSqueezeToCells = CellPixels.proportional(w, i);
+		mOneCharWidth = CellPixels.width(w, featurePaint.measureText("M"), i,
+				featurePaint.measureText(" "), featurePaint.measureText("0"),
+				featurePaint.measureText("\u4e00"));
 		mCalculatedRowsInWindow = width / mOneCharWidth;
 		if (mCalculatedRowsInWindow < 1) {
 			mCalculatedRowsInWindow = 1;
@@ -2500,7 +2499,7 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 				} else if (cols == 2) {
 					c.save();
 					c.clipRect(cursor, lineTop, cursor + 2f * cell, lineBot);
-					c.drawText(s, i, i + charCount, cursor, baseline, paint);
+					drawGlyphInRoom(c, s, i, i + charCount, cursor, baseline, paint, w, 2f * cell);
 					c.restore();
 				} else if (isBlock) {
 					if (!overlayPass) {
@@ -2509,6 +2508,8 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 						drawBlockElement(c, cp, cursor, lineTop, lineBot, cell, paint);
 						c.restore();
 					}
+				} else if (mSqueezeToCells) {
+					drawGlyphInRoom(c, s, i, i + charCount, cursor, baseline, paint, w, cell);
 				} else {
 					c.save();
 					c.clipRect(cursor, textTop, cursor + cell, textBot);
@@ -2536,6 +2537,20 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 			drawTextOnGrid(c, s, x, y, mWeightPaint);
 		}
 		return drawnWidth;
+	}
+
+	/** Draw one glyph whose advance is {@code w}, narrowed to {@code room} if the face needs it. */
+	private void drawGlyphInRoom(final Canvas c, final CharSequence s, final int start,
+			final int end, final float x, final float baseline, final Paint paint,
+			final float w, final float room) {
+		if (!mSqueezeToCells || w <= room) {
+			c.drawText(s, start, end, x, baseline, paint);
+			return;
+		}
+		final float was = paint.getTextScaleX();
+		paint.setTextScaleX(was * room / w);
+		c.drawText(s, start, end, x, baseline, paint);
+		paint.setTextScaleX(was);
 	}
 
 	/**
@@ -3159,10 +3174,13 @@ public class Window extends View implements AnimatedRelativeLayout.OnAnimationEn
 		for (int i = 0; i < row.length();) {
 			final int cp = row.codePointAt(i);
 			final int next = i + Character.charCount(cp);
-			c.drawText(row, i, next,
+			final int cols = CellWidth.cells(cp);
+			drawGlyphInRoom(c, row, i, next,
 					PrefixPickLoupe.cellLeft(col, cell, mScrollX),
-					baseline, mLoupeTextPaint);
-			col += CellWidth.cells(cp);
+					baseline, mLoupeTextPaint,
+					mSqueezeToCells ? mLoupeTextPaint.measureText(row, i, next) : 0f,
+					Math.max(1, cols) * cell);
+			col += cols;
 			i = next;
 		}
 	}
@@ -8912,6 +8930,7 @@ end
 			case font_path:
 				mPrefFont = loadFontFromName((String)o.getValue());
 				setGridTypeface(p);
+				calculateCharacterFeatures(mWidth, mHeight);
 				dropLineTiles();
 				this.invalidate();
 				break;
