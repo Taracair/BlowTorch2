@@ -20,7 +20,7 @@ import com.resurrection.blowtorch2.lib.service.plugin.settings.ConnectionSetttin
 import com.resurrection.blowtorch2.lib.service.plugin.settings.SettingsGroup;
 import com.resurrection.blowtorch2.lib.service.plugin.settings.SettingsOptionXmlTest;
 
-/** "Wide frames and symbols" turned on, at the edges. */
+/** "Align tables (Chinese, Japanese, Korean)" turned on, at the edges. */
 public class WideAmbiguousEdgeTest {
 
 	private static final String RAT = new String(Character.toChars(0x1F400));
@@ -224,7 +224,7 @@ public class WideAmbiguousEdgeTest {
 	private static SettingsGroup group(final boolean value) {
 		BooleanOption o = new BooleanOption();
 		o.setKey("ambiguous_wide");
-		o.setTitle("Wide frames and symbols");
+		o.setTitle("Align tables (Chinese, Japanese, Korean)");
 		o.setDescription("");
 		o.setValue(value);
 		SettingsGroup service = new SettingsGroup();

@@ -656,8 +656,8 @@ public class ConnectionSettingsPlugin extends Plugin {
 		servOptions.addOption(enc);
 
 		BooleanOption ambiguous_wide = new BooleanOption();
-		ambiguous_wide.setTitle("Wide frames and symbols");
-		ambiguous_wide.setDescription("For a Chinese, Japanese or Korean game whose tables do not line up. Frame lines and symbols such as \u25a1 \u2605 take two columns, and so do Greek and Cyrillic letters.");
+		ambiguous_wide.setTitle("Align tables (Chinese, Japanese, Korean)");
+		ambiguous_wide.setDescription("Turn on if tables in such a game look crooked. Frame lines and symbols such as \u25a1 \u2605 then take two columns. Leave off for other games: their frames and maps would become crooked.");
 		ambiguous_wide.setKey("ambiguous_wide");
 		ambiguous_wide.setValue(false);
 		servOptions.addOption(ambiguous_wide);
