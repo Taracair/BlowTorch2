@@ -3682,6 +3682,10 @@ different, not every file under `/system/fonts/`.
 when the original Downloads file is gone. You can also drop files into
 `/BlowTorch/` or `/BlowTorch/fonts/`.
 
+A proportional face such as Sans serif also sits on a grid: every letter
+gets the same narrow column and a Chinese character gets two, so wide
+letters such as `W` are drawn narrower.
+
 Ligatures are off on the grid (maps stay columns). Missing glyphs on a thin
 face fall back to DejaVu, then to emoji.
 
