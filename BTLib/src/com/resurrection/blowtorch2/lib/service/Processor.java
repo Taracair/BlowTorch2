@@ -679,7 +679,9 @@ public class Processor {
 					data = whole.substring(split + 1).trim();
 				}
 				String suggested = mModuleRegistry.noteSeen(module);
-				if (mSuggestGmcpModules && suggested != null && mReportTo != null) {
+				// Client.Map works without being announced, and the mapper says so itself.
+				if (mSuggestGmcpModules && suggested != null && mReportTo != null
+						&& !"client.map".equalsIgnoreCase(suggested)) {
 					mReportTo.sendMessageDelayed(mReportTo.obtainMessage(
 							Connection.MESSAGE_PROCESSORWARNING,
 							"GMCP seen (not enabled): " + suggested
@@ -1067,7 +1069,7 @@ public class Processor {
 		} else if (lower.startsWith("char.login")) {
 			ensureCharLogin();
 			mCharLogin.handle(module, body);
-		} else if (lower.startsWith("room.")) {
+		} else if (lower.startsWith("room.") || lower.equals("client.map")) {
 			dispatchRoomGmcp(module, body);
 		} else if (lower.startsWith(MudstdFrame.MODULE)) {
 			dispatchFrameGmcp(lower, body);
@@ -1511,7 +1513,7 @@ public class Processor {
 		return true;
 	}
 
-	/** Forward Room.* GMCP to Connection → MapperController. */
+	/** Forward Room.* and Client.Map GMCP to Connection → MapperController. */
 	private void dispatchRoomGmcp(final String module, final JSONObject body) {
 		if (mReportTo == null) {
 			return;

@@ -71,6 +71,7 @@ public final class GmcpModuleRegistry {
 		addNative("Char", 1, "Character vitals and status");
 		addNative("Char.Login", 1, "GMCP password login (uses launcher account)");
 		addNative("Client.Media", 1, "Sound and music playback");
+		addNative("Client.Map", 1, "The game's own map (.map game)");
 		addNative("Room", 1, "Room info for mappers");
 		addCatalog("Comm", 1, "Channels / communication");
 		addCatalog("Group", 1, "Party / group data");

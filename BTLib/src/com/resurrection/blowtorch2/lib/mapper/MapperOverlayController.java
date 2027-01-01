@@ -418,6 +418,7 @@ public class MapperOverlayController
 		appliedGeometry = null;
 		appliedMapHolderAnchors = null;
 		mapperView = (MapperView) overlayRoot.findViewById(R.id.mapper_view);
+		shownGameFloor = null;
 		titleView = (TextView) overlayRoot.findViewById(R.id.mapper_title);
 		toolbar = (LinearLayout) overlayRoot.findViewById(R.id.mapper_toolbar);
 		toolbarScroll = (HorizontalScrollView) overlayRoot.findViewById(R.id.mapper_toolbar_scroll);
@@ -601,6 +602,12 @@ public class MapperOverlayController
 			public void onInterLevelExitTap(MapTile from, MapExit exit, MapTile dest) {
 				if (exit != null && exit.getTargetMap() != null
 						&& exit.getTargetMap().trim().length() > 0) {
+					if (snapshotMap != null && snapshotMap.isReadOnly()) {
+						host.runMapCommand("game room " + exit.getToId());
+						Toast.makeText(host.getMainWindow(), "→ " + exit.getTargetMap().trim(),
+								Toast.LENGTH_SHORT).show();
+						return;
+					}
 					openLinkedMapVisual(exit.getTargetMap().trim(), exit.getCommand());
 					return;
 				}
@@ -1126,9 +1133,22 @@ public class MapperOverlayController
 		if (isControllerEditMode()) {
 			return true;
 		}
-		Toast.makeText(host.getMainWindow(), "Switch to Edit mode first",
-				Toast.LENGTH_SHORT).show();
+		if (!refuseGameMapEdit()) {
+			Toast.makeText(host.getMainWindow(), "Switch to Edit mode first",
+					Toast.LENGTH_SHORT).show();
+		}
 		return false;
+	}
+
+	/** @return true when the game's own map is shown, after saying it cannot be edited */
+	private boolean refuseGameMapEdit() {
+		if (snapshotMap == null || !snapshotMap.isReadOnly()) {
+			return false;
+		}
+		Toast.makeText(host.getMainWindow(),
+				"This is the game's own map and cannot be edited. Open your own map from Maps.",
+				Toast.LENGTH_LONG).show();
+		return true;
 	}
 
 	private void toggleLinkEditMode() {
@@ -2732,6 +2752,16 @@ public class MapperOverlayController
 			}
 
 			@Override
+			public String getGameMapState() {
+				return snapshotGameMap;
+			}
+
+			@Override
+			public void openGameMap() {
+				host.runMapCommand("game");
+			}
+
+			@Override
 			public void createNewMap() {
 				if (!requireEditModeToast()) {
 					return;
@@ -3043,6 +3073,7 @@ public class MapperOverlayController
 			if (titleView != null) {
 				refreshTitleOnly();
 			}
+			shownGameFloor = null;
 			mapperView.setTiles(new ArrayList<MapTile>());
 			mapperView.setTileIndex(new HashMap<String, MapTile>());
 			mapperView.setLevelIndex(new HashMap<String, MapLevel>());
@@ -3051,9 +3082,15 @@ public class MapperOverlayController
 		if (!linkEditMode && !drawEditMode) {
 			refreshTitleOnly();
 		}
-		mapperView.setTileIndex(buildTileIndex(map));
-		mapperView.setLevelIndex(buildLevelIndex(map));
-		mapperView.setTiles(tilesOnCurrentLevel(map));
+		// A floor of the game's map never changes, so a step on it only moves Here.
+		String floor = map.isReadOnly()
+				? map.getSourceFile().getPath() + "\n" + map.getCurrentLevelId() : null;
+		if (floor == null || !floor.equals(shownGameFloor)) {
+			mapperView.setTileIndex(buildTileIndex(map));
+			mapperView.setLevelIndex(buildLevelIndex(map));
+			mapperView.setTiles(tilesOnCurrentLevel(map));
+			shownGameFloor = floor;
+		}
 		mapperView.setCurrentTileId(map.getCurrentTileId());
 		mapperView.setSelectedTileId(selectedTileId);
 		boolean follow = controller != null ? controller.isFollowPlayer() : snapshotFollow;
@@ -3078,6 +3115,10 @@ public class MapperOverlayController
 	 */
 	private void setEditModeFromUi(final boolean edit) {
 		if (isControllerEditMode() == edit) {
+			updateEditModeToggleUi();
+			return;
+		}
+		if (edit && refuseGameMapEdit()) {
 			updateEditModeToggleUi();
 			return;
 		}
@@ -3207,7 +3248,7 @@ public class MapperOverlayController
 	 * onboarding pref was set), so a blank new session still coaches.
 	 */
 	private void maybeShowMapperIntro() {
-		if (!visible || mapperIntroShownThisOpen) {
+		if (!visible || mapperIntroShownThisOpen || gameAreaPending) {
 			return;
 		}
 		final MainWindow activity = host.getMainWindow();
@@ -3749,6 +3790,10 @@ public class MapperOverlayController
 		}
 	}
 
+	private String snapshotGameMap = GameMap.NONE;
+	/** File and floor of the game's map that {@link #mapperView} holds, or null. */
+	private String shownGameFloor;
+
 	private static final class Snapshot {
 		final org.json.JSONObject root;
 		final MudMap map;
@@ -3811,11 +3856,39 @@ public class MapperOverlayController
 				return null;
 			}
 			org.json.JSONObject root = new org.json.JSONObject(json);
-			return new Snapshot(root, MapStore.fromJson(root));
+			MudMap map = MapStore.fromJson(root);
+			String areaFile = root.optString("areaFile", "");
+			if (areaFile.length() > 0 && !addGameArea(map, new java.io.File(areaFile))) {
+				return null;
+			}
+			return new Snapshot(root, map);
 		} catch (Exception e) {
 			android.util.Log.w("BlowTorch", "mapper snapshot parse failed", e);
 			return null;
 		}
+	}
+
+	/** The last area of the game's map read from disk. Its rooms are shared and never changed. */
+	private volatile MudMap gameArea;
+	/** The service shows the game's map and {@link #snapshotMap} is still an older one. */
+	private boolean gameAreaPending;
+
+	/** @return false when the area is still to be read, which is not done on the UI thread */
+	private boolean addGameArea(final MudMap map, final java.io.File file) throws Exception {
+		MudMap area = gameArea;
+		if (area == null || !file.equals(area.getSourceFile())) {
+			if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+				gameAreaPending = true;
+				refresher.request();
+				return false;
+			}
+			area = GameMapStore.loadArea(file);
+			gameArea = area;
+		}
+		map.setSourceFile(file);
+		map.setLevels(area.getLevels());
+		map.setTiles(area.getTiles());
+		return true;
 	}
 
 	private boolean applySnapshot(final Snapshot loaded) {
@@ -3854,6 +3927,8 @@ public class MapperOverlayController
 				controller.applyCombinedMoveEffects(me);
 			}
 			snapshotMap = loaded.map;
+			gameAreaPending = false;
+			snapshotGameMap = root.optString("gameMap", GameMap.NONE);
 			// Now the world is known, so a deferred restore can finally run.
 			restoreVisibility();
 			restoreFloatGeometry();

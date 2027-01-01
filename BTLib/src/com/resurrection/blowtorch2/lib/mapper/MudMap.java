@@ -1,5 +1,6 @@
 package com.resurrection.blowtorch2.lib.mapper;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,8 @@ public class MudMap {
 	private String hostHint;
 	private String currentTileId;
 	private String currentLevelId;
+	/** Set for an area of the game's own map: the file it came from. Such a map is never changed or saved. */
+	private File sourceFile;
 	private final List<MapLevel> levels = new ArrayList<MapLevel>();
 	private final List<MapTile> tiles = new ArrayList<MapTile>();
 	private final List<MapConflict> conflicts = new ArrayList<MapConflict>();
@@ -27,6 +30,18 @@ public class MudMap {
 	public MudMap(String id, String name) {
 		this.id = id != null ? id : UUID.randomUUID().toString();
 		this.name = name;
+	}
+
+	public File getSourceFile() {
+		return sourceFile;
+	}
+
+	public void setSourceFile(File sourceFile) {
+		this.sourceFile = sourceFile;
+	}
+
+	public boolean isReadOnly() {
+		return sourceFile != null;
 	}
 
 	public String getId() {

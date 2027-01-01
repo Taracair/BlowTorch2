@@ -302,6 +302,7 @@ public class MapperController {
 	private static final long MOVE_MEMORY_MS = 4000L;
 	private final android.os.Handler mAutosaveHandler =
 			new android.os.Handler(android.os.Looper.getMainLooper());
+	private boolean mAutosavePending;
 	/**
 	 * The debounce timer runs on the main looper, so the save it triggers must
 	 * not touch disk there. {@link MapStore#saveAsync} builds the JSON here --
@@ -311,8 +312,9 @@ public class MapperController {
 	private final Runnable mAutosaveRunnable = new Runnable() {
 		@Override
 		public void run() {
+			mAutosavePending = false;
 			MudMap map = mMap;
-			if (map == null) {
+			if (map == null || map.isReadOnly()) {
 				return;
 			}
 			Context ctx = context();
@@ -412,6 +414,11 @@ public class MapperController {
 	 * Leaving Edit stops recording.
 	 */
 	public void setEditMode(final boolean edit) {
+		if (edit && isGameMap()) {
+			// The overlay has already drawn itself in Edit; this puts it back.
+			notifyChanged();
+			return;
+		}
 		if (mEditMode == edit) {
 			return;
 		}
@@ -427,6 +434,10 @@ public class MapperController {
 	 * @return error message when Browse forbids map changes; {@code null} if Edit.
 	 */
 	public String requireEditMode() {
+		if (isGameMap()) {
+			return "Mapper: this is the game's own map and cannot be changed."
+					+ " .map game off goes back to your map.";
+		}
 		if (!mEditMode) {
 			return "Mapper: Browse mode — switch to Edit to change the map.";
 		}
@@ -2302,10 +2313,21 @@ public class MapperController {
 	 * @return status message for the window
 	 */
 	public String openMapForHost(final String host) {
+		String status = openOwnMapForHost(host);
+		if (mGameMap == null && mConnection != null) {
+			mGameMap = createGameMap();
+		}
+		if (mGameMap != null) {
+			mGameMap.start();
+		}
+		return status;
+	}
+
+	private String openOwnMapForHost(final String host) {
 		String h = host == null ? "" : host.trim();
 		Context ctx = context();
 		if (ctx == null || h.length() == 0) {
-			return openMap(DEFAULT_MAP_NAME);
+			return openOwnMap(DEFAULT_MAP_NAME);
 		}
 		// What the player last had open on this world beats anything derived.
 		// Everything below works out which map a world *should* get; none of it
@@ -2314,30 +2336,30 @@ public class MapperController {
 		// from the Maps browser was lost on the next connect.
 		String chosen = lastOpenedMapFor(ctx, h);
 		if (chosen != null) {
-			return openMap(chosen);
+			return openOwnMap(chosen);
 		}
 		String claimed = findMapClaimedBy(ctx, h);
 		if (claimed != null) {
-			return openMap(claimed);
+			return openOwnMap(claimed);
 		}
 		if (MapStore.exists(ctx, DEFAULT_MAP_NAME) && !isClaimedByAnotherHost(ctx, h)) {
-			String status = openMap(DEFAULT_MAP_NAME);
+			String status = openOwnMap(DEFAULT_MAP_NAME);
 			stampHostHint(h);
 			return status;
 		}
 		String byFile = MapStore.safeName(h);
 		if (MapStore.exists(ctx, byFile)) {
-			return openMap(byFile);
+			return openOwnMap(byFile);
 		}
 		String withTiles = findMapWithTilesForHost(ctx, h);
 		if (withTiles != null) {
-			return openMap(withTiles);
+			return openOwnMap(withTiles);
 		}
 		String orphan = findSingleOrphanMapWithTiles(ctx);
 		if (orphan != null) {
-			return openMap(orphan);
+			return openOwnMap(orphan);
 		}
-		return openMap(byFile);
+		return openOwnMap(byFile);
 	}
 
 	/** Where the last-opened map name is kept, per world. */
@@ -2488,6 +2510,11 @@ public class MapperController {
 	 * @return status message for the window
 	 */
 	public String openMap(final String name) {
+		leaveGameMap();
+		return openOwnMap(name);
+	}
+
+	private String openOwnMap(final String name) {
 		String mapName = TextUtils.isEmpty(name) ? DEFAULT_MAP_NAME : name.trim();
 		mLastDrawnRoom = null;
 		mLastMisfit = null;
@@ -2536,6 +2563,7 @@ public class MapperController {
 			return "Mapper: map \"" + MapStore.safeName(mapName)
 					+ "\" already exists. Open it from Maps, or choose another name.";
 		}
+		leaveGameMap();
 		mLastDrawnRoom = null;
 		mLastMisfit = null;
 		ensureBlankMap(mapName);
@@ -2570,7 +2598,8 @@ public class MapperController {
 		if (!MapStore.exists(ctx, mapName)) {
 			return "Mapper: no map \"" + safe + "\" on disk.";
 		}
-		boolean wasCurrent = mMap != null && safe.equals(MapStore.safeName(mMap.getName()));
+		boolean wasCurrent = mMap != null && !mMap.isReadOnly()
+				&& safe.equals(MapStore.safeName(mMap.getName()));
 		if (!MapStore.delete(ctx, mapName)) {
 			return "Mapper: failed to delete \"" + safe + "\".";
 		}
@@ -2596,6 +2625,9 @@ public class MapperController {
 	public String save() {
 		if (mMap == null) {
 			return "Mapper: nothing to save.";
+		}
+		if (mMap.isReadOnly()) {
+			return "Mapper: the game's map needs no saving.";
 		}
 		stampHostHintFromConnection();
 		Context ctx = context();
@@ -2824,7 +2856,11 @@ public class MapperController {
 		}
 		String portal = existing.getTargetMap();
 		if (portal != null && portal.trim().length() > 0) {
-			openMap(portal.trim());
+			if (mMap.isReadOnly()) {
+				// The next Room.Info names the room, and that opens its area.
+				return false;
+			}
+			openOwnMap(portal.trim());
 			return true;
 		}
 		if (existing.getToId() == null) {
@@ -2913,6 +2949,197 @@ public class MapperController {
 		return step;
 	}
 
+	private GameMap mGameMap;
+
+	/** True when the map on screen is the game's own, which is never changed. */
+	public boolean isGameMap() {
+		return mGameMap != null && mGameMap.isOn();
+	}
+
+	/** The game's map, or null before a world is open. */
+	GameMap gameMap() {
+		return mGameMap;
+	}
+
+	void setGameMap(final GameMap map) {
+		mGameMap = map;
+	}
+
+	public String gameMapState() {
+		return mGameMap != null ? mGameMap.state() : GameMap.NONE;
+	}
+
+	/** GMCP {@code Client.Map}: {@code {"url": "…"}}. */
+	public void onGmcpClientMap(final String jsonBody) {
+		if (!mEnabled || mGameMap == null || jsonBody == null) {
+			return;
+		}
+		try {
+			mGameMap.offered(new JSONObject(jsonBody).optString("url", ""));
+		} catch (JSONException ignored) {
+			// Loose parse, as for Room.
+		}
+	}
+
+	/** {@code .map game [on|off|update|room <id>]}. @return a line for the player, or null */
+	public String gameMapCommand(final String arg) {
+		if (mGameMap == null) {
+			return "Mapper: no world is open.";
+		}
+		String a = arg != null ? arg.trim() : "";
+		String lower = a.toLowerCase(Locale.US);
+		if (lower.length() == 0 || lower.equals("on")) {
+			mGameMap.turnOn();
+			return null;
+		}
+		if (lower.equals("off")) {
+			if (!mGameMap.isWanted()) {
+				return "Mapper: the game's map is not on.";
+			}
+			boolean shown = isGameMap();
+			mGameMap.turnOff();
+			if (!shown) {
+				return "Mapper: your own map stays when the download is done.";
+			}
+			return openOwnMapForHost(connectionHost());
+		}
+		if (lower.equals("update")) {
+			mGameMap.update();
+			return null;
+		}
+		if (lower.startsWith("room ")) {
+			String room = a.substring(5).trim();
+			return mGameMap.view(room) ? null : "Mapper: the game's map has no room " + room + ".";
+		}
+		return "Usage: .map game [on|off|update]";
+	}
+
+	private void leaveGameMap() {
+		if (mGameMap != null && mGameMap.isWanted()) {
+			mGameMap.turnOff();
+		}
+	}
+
+	/** Follow on the game's map: by room number only, nothing is drawn. */
+	private void onGameMapRoom(final String num) {
+		if (num.length() == 0) {
+			return;
+		}
+		MapTile tile = mGameMap.isOn() && mMap.isReadOnly() ? findTileByExternalId(num) : null;
+		if (tile == null) {
+			if (mGameMap.isOn()) {
+				mFollowAhead.clear();
+			}
+			mGameMap.arrived(num);
+			return;
+		}
+		mGameMap.at(num);
+		mRoomIdsSeen = true;
+		consumeLastMove();
+		FollowStep step = takeFollowStepInto(tile);
+		if (step != null && !mFollowAhead.isEmpty()) {
+			return;
+		}
+		boolean moved = !tile.getId().equals(mMap.getCurrentTileId())
+				|| !tile.getLevelId().equals(mMap.getCurrentLevelId());
+		mMap.setCurrentTileId(tile.getId());
+		mMap.setCurrentLevelId(tile.getLevelId());
+		if (moved || mFollowPlayer) {
+			notifyChanged();
+		}
+	}
+
+	void enterGameMap() {
+		if (mAutosavePending) {
+			// Written now: later it would find the game's map instead.
+			mAutosaveHandler.removeCallbacks(mAutosaveRunnable);
+			mAutosaveRunnable.run();
+		}
+		mEditMode = false;
+		mRecording = false;
+		mPendingGmcpConflict = null;
+		mFollowAhead.clear();
+		clearUndo();
+	}
+
+	void showGameArea(final MudMap area, final String room) {
+		MapTile here = room != null ? area.findTile(room) : null;
+		if (here == null && !area.getTiles().isEmpty()) {
+			here = area.getTiles().get(0);
+		}
+		if (here != null) {
+			area.setCurrentTileId(here.getId());
+			area.setCurrentLevelId(here.getLevelId());
+		}
+		mMap = area;
+		mFollowAhead.clear();
+		notifyChanged();
+	}
+
+	private static final java.util.concurrent.Executor GAME_MAP_DISK = gameMapThread("bt-game-map");
+	private static final java.util.concurrent.Executor GAME_MAP_NET = gameMapThread("bt-game-map-net");
+
+	private static java.util.concurrent.Executor gameMapThread(final String name) {
+		return java.util.concurrent.Executors.newSingleThreadExecutor(
+				new java.util.concurrent.ThreadFactory() {
+					@Override
+					public Thread newThread(final Runnable r) {
+						Thread t = new Thread(r, name);
+						t.setDaemon(true);
+						return t;
+					}
+				});
+	}
+
+	private GameMap createGameMap() {
+		return new GameMap(new GameMap.Host() {
+			@Override
+			public File worldDir() {
+				Context ctx = context();
+				String world = connectionHost();
+				return ctx == null || TextUtils.isEmpty(world) ? null
+						: new File(new File(ctx.getFilesDir(), "game-maps"), MapStore.safeName(world));
+			}
+
+			@Override
+			public boolean note(final String text) {
+				postNote(text);
+				return mEchoWindow;
+			}
+
+			@Override
+			public void entering() {
+				enterGameMap();
+			}
+
+			@Override
+			public void show(final MudMap area, final String room) {
+				showGameArea(area, room);
+			}
+
+			@Override
+			public String recall(final String key) {
+				Context ctx = context();
+				return ctx == null ? null : ctx.getSharedPreferences("MAPPER_GAME_MAP", 0)
+						.getString(key + ":" + connectionHost(), null);
+			}
+
+			@Override
+			public void remember(final String key, final String value) {
+				Context ctx = context();
+				if (ctx != null) {
+					ctx.getSharedPreferences("MAPPER_GAME_MAP", 0).edit()
+							.putString(key + ":" + connectionHost(), value).apply();
+				}
+			}
+		}, GameMap.HTTP, GAME_MAP_DISK, GAME_MAP_NET, new java.util.concurrent.Executor() {
+			@Override
+			public void execute(final Runnable r) {
+				mAutosaveHandler.post(r);
+			}
+		});
+	}
+
 	/**
 	 * Sync from GMCP Room.* payload when mapper_use_gmcp is on.
 	 * <p>
@@ -2940,6 +3167,12 @@ public class MapperController {
 			final List<String> exits, final Map<String, String> exitDestNums) {
 		if (!mEnabled || mMap == null) {
 			return;
+		}
+		if (mGameMap != null) {
+			onGameMapRoom(roomNum != null ? roomNum.trim() : "");
+			if (mGameMap.isOn()) {
+				return;
+			}
 		}
 		ensureDefaultLevel();
 		// Browse only moves Here among rooms already drawn.
@@ -4133,6 +4366,9 @@ public class MapperController {
 		}
 		MapLevel level = findLevelByName(name.trim());
 		if (level == null) {
+			if (isGameMap()) {
+				return "Mapper: this map has no level \"" + name.trim() + "\".";
+			}
 			pushUndo();
 			level = addLevel(name.trim());
 		}
@@ -5522,8 +5758,12 @@ public class MapperController {
 
 	/** Debounced write to {@code /BlowTorch/maps/<name>.json}. */
 	private void scheduleAutosave() {
+		if (mMap != null && mMap.isReadOnly()) {
+			return;
+		}
 		mAutosaveHandler.removeCallbacks(mAutosaveRunnable);
 		mAutosaveHandler.postDelayed(mAutosaveRunnable, 2000);
+		mAutosavePending = true;
 	}
 
 	/**
@@ -5541,9 +5781,10 @@ public class MapperController {
 	 */
 	public void flushPendingSaves() {
 		mAutosaveHandler.removeCallbacks(mAutosaveRunnable);
+		mAutosavePending = false;
 		MudMap map = mMap;
 		Context ctx = context();
-		if (map != null && ctx != null) {
+		if (map != null && !map.isReadOnly() && ctx != null) {
 			try {
 				// Queue the newest state first, so the drain below picks it up
 				// along with anything an earlier debounce already left waiting.

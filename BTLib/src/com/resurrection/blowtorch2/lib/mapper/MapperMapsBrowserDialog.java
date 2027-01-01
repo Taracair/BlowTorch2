@@ -33,6 +33,10 @@ public final class MapperMapsBrowserDialog {
 		String getWorldHost();
 		/** Open / load a map by name. */
 		void openMap(String name);
+		/** One of the {@link GameMap} states. */
+		String getGameMapState();
+		/** Show the game's own map, downloading it when needed. */
+		void openGameMap();
 		/** Create a new empty map (host shows name prompt). */
 		void createNewMap();
 		/** Delete a saved map (host confirms / refreshes). */
@@ -75,12 +79,19 @@ public final class MapperMapsBrowserDialog {
 		body.addView(help);
 
 		final List<String> labels = new ArrayList<String>();
+		final String gameMap = host.getGameMapState();
+		final boolean gameMapOn = GameMap.ON.equals(gameMap);
+		final int gameRows = gameMap == null || GameMap.NONE.equals(gameMap) ? 0 : 1;
+		if (gameRows > 0) {
+			labels.add((gameMapOn ? "● " : "    ") + "Game's own map"
+					+ (GameMap.OFFERED.equals(gameMap) ? " (tap to download)" : ""));
+		}
 		for (String n : names) {
-			boolean isCur = current != null && current.equals(n);
+			boolean isCur = !gameMapOn && current != null && current.equals(n);
 			labels.add((isCur ? "● " : "    ") + n);
 		}
 
-		if (names.isEmpty()) {
+		if (labels.isEmpty()) {
 			TextView empty = new TextView(context);
 			empty.setText(worldHost != null && worldHost.length() > 0
 					? "No saved maps for this world yet.\nUse New to create one."
@@ -116,10 +127,18 @@ public final class MapperMapsBrowserDialog {
 			@Override
 			public void onItemClick(AdapterView<?> parent, View view,
 					int position, long id) {
-				if (position < 0 || position >= names.size()) {
+				if (position < gameRows) {
+					dialog.dismiss();
+					if (!gameMapOn) {
+						host.openGameMap();
+					}
 					return;
 				}
-				String name = names.get(position);
+				int at = position - gameRows;
+				if (at >= names.size()) {
+					return;
+				}
+				String name = names.get(at);
 				dialog.dismiss();
 				host.openMap(name);
 			}
@@ -129,10 +148,11 @@ public final class MapperMapsBrowserDialog {
 			@Override
 			public boolean onItemLongClick(AdapterView<?> parent, View view,
 					int position, long id) {
-				if (position < 0 || position >= names.size()) {
+				int at = position - gameRows;
+				if (at < 0 || at >= names.size()) {
 					return true;
 				}
-				final String name = names.get(position);
+				final String name = names.get(at);
 				showConfirm(context, "Delete map?",
 						"Delete \"" + name + "\" from disk?\n"
 								+ "This cannot be undone.",
@@ -161,7 +181,7 @@ public final class MapperMapsBrowserDialog {
 			}
 		});
 
-		if (names.isEmpty()) {
+		if (labels.isEmpty()) {
 			Toast.makeText(context, "No maps on disk yet", Toast.LENGTH_SHORT)
 					.show();
 		}

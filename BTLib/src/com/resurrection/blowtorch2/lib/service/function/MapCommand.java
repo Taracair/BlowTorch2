@@ -28,6 +28,7 @@ import com.resurrection.blowtorch2.lib.service.Connection;
  * .map title|note &lt;text&gt;
  * .map locktitle|lockposition [for &lt;id&gt;] on|off|toggle
  * .map link|unlink …
+ * .map game [on|off|update]
  * .map maps | load | new | import | export | undo | center | zoom | mode …
  * .map capture preview|apply
  * .map route &lt;cmd&gt; | .map room &lt;id&gt; [| &lt;exits&gt; [| &lt;title&gt; [| &lt;move&gt;]]] | .map shift [&lt;dir&gt; [n]]
@@ -242,6 +243,13 @@ public class MapCommand extends SpecialCommand {
 		case "echo":
 		case "quiet":
 			return doEcho(c, mapper, rest);
+		case "game": {
+			String answer = mapper.gameMapCommand(rest);
+			if (answer != null) {
+				note(c, answer);
+			}
+			return null;
+		}
 		case "maps":
 			return doMaps(c, mapper);
 		case "load":
@@ -1104,10 +1112,11 @@ public class MapCommand extends SpecialCommand {
 			note(c, "Mapper mode: Browse");
 		} else if (a.equals("edit")) {
 			mapper.setEditMode(true);
-			note(c, "Mapper mode: Edit");
+			note(c, mapper.isGameMap() ? mapper.requireEditMode() : "Mapper mode: Edit");
 		} else if (a.equals("toggle") || a.equals("swap")) {
 			boolean edit = mapper.toggleEditMode();
-			note(c, "Mapper mode: " + (edit ? "Edit" : "Browse"));
+			note(c, mapper.isGameMap() ? mapper.requireEditMode()
+					: "Mapper mode: " + (edit ? "Edit" : "Browse"));
 		} else if (a.equals("fullscreen") || a.equals("full") || a.equals("fs")) {
 			mapper.setModeFullscreen(true);
 			note(c, "Mapper display: fullscreen");
@@ -1355,6 +1364,7 @@ public class MapCommand extends SpecialCommand {
 				+ " (echo .map status into the game window)\n");
 		sb.append("  .map locktitle|lockposition [for <id>] on|off|toggle\n");
 		sb.append("  .map maps | .map load|openmap <name> | .map new <name> (unique name; Edit)\n");
+		sb.append("  .map game  (the map the game itself provides: download and show it) | .map game off|update\n");
 		sb.append("  .map deletemap|rmmap <name> | .map delete map <name>\n");
 		sb.append("  .map capture preview|apply  (apply = Edit; Options → Mapper regex)\n");
 		sb.append("    preview checks title, exits and Room ID; try lines with .simulate\n");

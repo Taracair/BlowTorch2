@@ -4508,7 +4508,8 @@ what the game printed helps more than anything.
 
 ### Which way of mapping fits your world
 
-There are three ways to build a map. Pick the one your world supports; they
+Some worlds give you a finished map, see *The game's own map* below. Otherwise
+there are three ways to build one. Pick the one your world supports; they
 are not meant to be mixed.
 
 1. **The world sends GMCP `Room.Info`** (IRE games, many modern MUDs). Turn on
@@ -4529,6 +4530,27 @@ are not meant to be mixed.
 3. **Nothing of the above** (many MOOs and older MUDs). Switch to **Edit**,
    turn **Nav → Record** on and walk: each move you type draws the next room.
    Draw and Links fix what Record got wrong.
+
+### The game's own map
+
+Some worlds, for example StickMUD, tell the client where to download a map of
+the whole game (GMCP `Client.Map`, a file in the MUD Mapping Protocol format).
+With **Options → Protocols → Use GMCP** on, the game window then says once
+"this game has a map of its own". Type `.map game`, or pick **Game's own map**
+in **Map → Maps**. Nothing is downloaded before you ask.
+
+- The map is shown one area at a time. Walk into another area and it opens by
+  itself. A passage to another area is marked ○; tap it to look there, and the
+  next room you enter brings you back.
+- It shows the rooms you have not visited yet too.
+- It cannot be edited, and your own map is kept as it was. `.map game off`, or
+  your map in **Map → Maps**, goes back to it. The choice is kept per world.
+- `.map find`, `.map goto` and `.map go` work inside the area on screen, not
+  across areas.
+- On each connect BlowTorch asks whether the file has changed and downloads it
+  again only then. `.map game update` asks now.
+- The marker needs the room numbers in `Room.Info` to be those of the map file.
+  A room missing from the file leaves the marker where it was.
 
 ### Concepts
 
@@ -4701,6 +4723,7 @@ Print the summary with `.map dirs`.
     `.map undo`                                                             Undo last graph change
     `.map dirs`                                                             Movement lexicon / grid offsets
     `.map maps` / `.map load <name>` / `.map new <name>`                    List / open / create (new name must be unique)
+    `.map game` / `.map game off` / `.map game update`                      Show the map the game provides (downloads it the first time) / back to yours / check for a newer one
     `.map deletemap <name>`                                                 Delete a saved map file (UI: **Map → Maps** → long-press)
     `.map portal|linkmap <cmd> map <name> [from <id>]`                      Portal exit to another map file
     `.map levelink <cmd> new|to <levelId>|independent <name> [from <id>]`   Floor link (↑/↓ / existing / independent)

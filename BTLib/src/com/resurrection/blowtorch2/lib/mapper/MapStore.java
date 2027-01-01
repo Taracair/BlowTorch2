@@ -580,7 +580,8 @@ public final class MapStore {
 		return n;
 	}
 
-	public static JSONObject toJson(MudMap map) throws JSONException {
+	/** Everything but levels, tiles and conflicts. */
+	static JSONObject headerJson(MudMap map) throws JSONException {
 		JSONObject root = new JSONObject();
 		root.put("version", SCHEMA_VERSION);
 		root.put("id", nullToEmpty(map.getId()));
@@ -588,6 +589,25 @@ public final class MapStore {
 		root.put("hostHint", nullToEmpty(map.getHostHint()));
 		root.put("currentTileId", nullToEmpty(map.getCurrentTileId()));
 		root.put("currentLevelId", nullToEmpty(map.getCurrentLevelId()));
+		return root;
+	}
+
+	/**
+	 * What the overlay needs to draw this map. An area of the game's map is named
+	 * by its file, which the overlay reads itself: thousands of rooms do not fit
+	 * through the binder.
+	 */
+	public static JSONObject snapshotJson(MudMap map) throws JSONException {
+		if (!map.isReadOnly()) {
+			return toJson(map);
+		}
+		JSONObject root = headerJson(map);
+		root.put("areaFile", map.getSourceFile().getPath());
+		return root;
+	}
+
+	public static JSONObject toJson(MudMap map) throws JSONException {
+		JSONObject root = headerJson(map);
 
 		JSONArray levels = new JSONArray();
 		for (MapLevel level : map.getLevels()) {

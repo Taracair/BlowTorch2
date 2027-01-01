@@ -1089,7 +1089,11 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 				if (mMapper != null && msg.obj instanceof String) {
 					String module = msg.getData() != null
 							? msg.getData().getString("MODULE") : null;
-					mMapper.onGmcpRoomRaw(module, (String) msg.obj);
+					if ("client.map".equalsIgnoreCase(module)) {
+						mMapper.onGmcpClientMap((String) msg.obj);
+					} else {
+						mMapper.onGmcpRoomRaw(module, (String) msg.obj);
+					}
 				}
 				break;
 			case MESSAGE_GMCP_EXTRA_TEXT:
@@ -9460,7 +9464,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 			return "";
 		}
 		try {
-			org.json.JSONObject root = MapStore.toJson(mMapper.getMap());
+			org.json.JSONObject root = MapStore.snapshotJson(mMapper.getMap());
+			root.put("gameMap", mMapper.gameMapState());
 			root.put("recording", mMapper.isRecording());
 			root.put("follow", mMapper.isFollowPlayer());
 			root.put("preferFloat", mMapper.isPreferFloat());
