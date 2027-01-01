@@ -42,6 +42,10 @@ import com.resurrection.blowtorch2.lib.service.WindowToken;
 public class MapperController {
 
 	public static final int UNDO_LIMIT = 20;
+	/** UI hints for {@link Connection#requestMapperUi}: the map changed. */
+	public static final int UI_MAP_CHANGED = 4;
+	/** The map changed and a GMCP conflict is waiting for an answer. */
+	public static final int UI_MAP_CHANGED_CONFLICT = 6;
 	public static final String DEFAULT_LEVEL_NAME = "0";
 	public static final String DEFAULT_MAP_NAME = "default";
 	/** Default CSV for the mapper overlay toolbar. */
@@ -5508,7 +5512,8 @@ public class MapperController {
 		// UI runs in a different process than Connection — push a refresh hint.
 		if (mConnection != null) {
 			try {
-				mConnection.requestMapperUi(4);
+				mConnection.requestMapperUi(mPendingGmcpConflict != null
+						? UI_MAP_CHANGED_CONFLICT : UI_MAP_CHANGED);
 			} catch (Exception ignored) {
 			}
 		}
