@@ -151,6 +151,8 @@ public class MapperView extends View {
 	private final Paint pathHighlightStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
 	private final RectF tmpRect = new RectF();
 	private final Path arrowPath = new Path();
+	/** {@link #tiles} by id: every frame looks up both ends of every exit. */
+	private final Map<String, MapTile> drawnById = new HashMap<String, MapTile>();
 	private final List<LinkBadge> linkBadges = new ArrayList<LinkBadge>();
 	/**
 	 * Label boxes already put down this frame. Links are labelled at their own
@@ -433,6 +435,12 @@ public class MapperView extends View {
 
 	public void setTiles(List<MapTile> tiles) {
 		this.tiles = tiles != null ? new ArrayList<MapTile>(tiles) : new ArrayList<MapTile>();
+		drawnById.clear();
+		for (MapTile tile : this.tiles) {
+			if (tile != null && tile.getId() != null && !drawnById.containsKey(tile.getId())) {
+				drawnById.put(tile.getId(), tile);
+			}
+		}
 		if (!centeredOnce && currentTileId != null) {
 			handler.post(new Runnable() {
 				@Override
@@ -713,12 +721,18 @@ public class MapperView extends View {
 		interLevelBadges.clear();
 		drawLinkArrows(canvas, bs);
 
+		// Floor names hang off the tile: 14 characters at most, see truncate().
+		float tileReach = cs + 14f * Math.max(7f, 8.5f * scale);
 		for (MapTile tile : tiles) {
 			if (tile == null) {
 				continue;
 			}
 			float left = bodyLeft(tile.getGridX());
 			float top = bodyTop(tile.getGridY());
+			if (isOutOfView(left, top, left + bs, top + bs, tileReach,
+					getWidth(), getHeight())) {
+				continue;
+			}
 			tmpRect.set(left, top, left + bs, top + bs);
 			boolean isCurrent = currentTileId != null && currentTileId.equals(tile.getId());
 			boolean isSelected = selectedTileId != null && selectedTileId.equals(tile.getId());
@@ -746,6 +760,16 @@ public class MapperView extends View {
 			canvas.drawRoundRect(tmpRect, 6f * scale, 6f * scale, dragGhostFill);
 			canvas.drawRoundRect(tmpRect, 6f * scale, 6f * scale, dragGhostStroke);
 		}
+	}
+
+	/**
+	 * True when a box is further than {@code reach} outside the view. Without
+	 * this every room's title is laid out up to 12 times a frame, seen or not.
+	 */
+	static boolean isOutOfView(float x1, float y1, float x2, float y2, float reach,
+			int width, int height) {
+		return Math.max(x1, x2) + reach < 0f || Math.min(x1, x2) - reach > width
+				|| Math.max(y1, y2) + reach < 0f || Math.min(y1, y2) - reach > height;
 	}
 
 	/**
@@ -798,6 +822,8 @@ public class MapperView extends View {
 		linkPaint.setStrokeCap(Paint.Cap.ROUND);
 		linkLabelPaint.setTextSize(Math.max(7f, (pathsLayout ? 9.5f : 8f) * scale));
 		java.util.HashSet<String> drawnUndirected = new java.util.HashSet<String>();
+		// A label is up to 36 characters and may slide its own width along the link.
+		float linkReach = bodySize + 45f * linkLabelPaint.getTextSize();
 
 		for (Map.Entry<String, List<String>> e : grouped.entrySet()) {
 			String key = e.getKey();
@@ -821,6 +847,9 @@ public class MapperView extends View {
 			float fromCy = cellCenterY(from.getGridY());
 			float toCx = cellCenterX(to.getGridX());
 			float toCy = cellCenterY(to.getGridY());
+			if (isOutOfView(fromCx, fromCy, toCx, toCy, linkReach, getWidth(), getHeight())) {
+				continue;
+			}
 			float dx = toCx - fromCx;
 			float dy = toCy - fromCy;
 			float len = (float) Math.sqrt(dx * dx + dy * dy);
@@ -1716,15 +1745,7 @@ public class MapperView extends View {
 	}
 
 	private MapTile findTile(String id) {
-		if (id == null) {
-			return null;
-		}
-		for (MapTile tile : tiles) {
-			if (tile != null && id.equals(tile.getId())) {
-				return tile;
-			}
-		}
-		return null;
+		return id != null ? drawnById.get(id) : null;
 	}
 
 	/**
