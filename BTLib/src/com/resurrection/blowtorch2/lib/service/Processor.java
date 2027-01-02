@@ -599,6 +599,8 @@ public class Processor {
 			//so we are responding accordingly, but we want to "initialize" the gmcp
 			if (mUseGMCP) {
 				initGMCP();
+			} else if (mSuggestGmcpModules) {
+				mReportTo.sendEmptyMessage(Connection.MESSAGE_GMCP_OFF);
 			}
 		}
 

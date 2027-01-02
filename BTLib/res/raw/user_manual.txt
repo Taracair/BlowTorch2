@@ -4535,7 +4535,8 @@ are not meant to be mixed.
 
 Some worlds, for example StickMUD, tell the client where to download a map of
 the whole game (GMCP `Client.Map`, a file in the MUD Mapping Protocol format).
-With **Options → Protocols → Use GMCP** on, the game window then says once
+GMCP is off for a new world; the game window says once that the game offers it.
+With **Options → Protocols → Use GMCP** on, and after a reconnect, it says once
 "this game has a map of its own". Type `.map game`, or pick **Game's own map**
 in **Map → Maps**. Nothing is downloaded before you ask.
 

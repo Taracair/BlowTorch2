@@ -224,6 +224,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 	public static final int MESSAGE_UNSET_VARIABLE = 46;
 	/** Native GMCP Room.* → mapper sync (obj = JSON body String; module in Bundle). */
 	public static final int MESSAGE_MAPPER_ROOM = 47;
+	/** The game offered GMCP while it is off for this world. */
+	public static final int MESSAGE_GMCP_OFF = 62;
 
 	/** Extra text window slots changed — UI should sync overlays (via {@link #requestExtraTextUi}). */
 	public static final int MESSAGE_EXTRA_TEXT_CHANGED = 48;
@@ -1087,6 +1089,9 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 						mGauges.onSessionVar((String) msg.obj, null);
 					}
 				}
+				break;
+			case MESSAGE_GMCP_OFF:
+				mGmcp.hintThatItIsOff();
 				break;
 			case MESSAGE_MAPPER_ROOM:
 				if (mMapper != null && msg.obj instanceof String) {

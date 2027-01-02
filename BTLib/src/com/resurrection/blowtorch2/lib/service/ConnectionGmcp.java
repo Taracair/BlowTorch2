@@ -31,6 +31,24 @@ final class ConnectionGmcp {
 		this.host = host;
 	}
 
+	/** Once per world: off is the default, so a player cannot know what the game offers. */
+	void hintThatItIsOff() {
+		if (host.mService == null) {
+			return;
+		}
+		android.content.SharedPreferences shown =
+				host.mService.getSharedPreferences("GMCP_OFF_HINT", 0);
+		String world = host.mDisplay != null ? host.mDisplay : "";
+		if (shown.getBoolean(world, false)) {
+			return;
+		}
+		shown.edit().putBoolean(world, true).apply();
+		host.sendDataToWindow("\n" + Colorizer.getWhiteColor()
+				+ "This game offers GMCP: room numbers for the map, sometimes a whole map, health"
+				+ " bars, sounds. It is off for this world. To use it, turn on Options → Protocols"
+				+ " → Use GMCP and reconnect. This is said once.\n");
+	}
+
 	/** Handle MESSAGE_GMCPTRIGGERED. */
 	@SuppressWarnings("unchecked")
 	void handleGmcpTriggered(final Message msg) {
