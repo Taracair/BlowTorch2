@@ -875,6 +875,7 @@ public class HelpCommand extends SpecialCommand {
 					+ "  .map open|close|toggle | record|rec — record says on or off\n"
 					+ "  .map follow on|off|toggle | level list|prev|next|set …\n"
 					+ "  .map find|search|path|goto|go <query> | .map stop\n"
+					+ "  .map game on|off|update|notes — the map the game provides\n"
 					+ "  .map title|note|locktitle|lockposition|relayout|tidy …\n"
 					+ "  .map capture preview — what the mapper read from the game text\n"
 					+ "  .map route drawbridge — send it; link the next room by it\n"

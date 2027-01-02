@@ -287,6 +287,8 @@ public class MapperController {
 			"the map is in Browse mode, so new rooms are not drawn. Switch to Edit to draw.";
 	/** A declared move whose own line has not been sent yet. */
 	private boolean mDeclaredAwaitingSend;
+	/** As typed; the remembered move holds it in the short form own maps use. */
+	private String mDeclaredCommand;
 	private long mLastMoveAt;
 	/**
 	 * The GMCP map file whose coordinate space this map is drawn in -- learnt
@@ -435,8 +437,8 @@ public class MapperController {
 	 */
 	public String requireEditMode() {
 		if (isGameMap()) {
-			return "Mapper: this is the game's own map and cannot be changed."
-					+ " .map game off goes back to your map.";
+			return "Mapper: this is the game's own map: .map note, .map link and .map route add to"
+					+ " it, the rest cannot be changed. .map game off goes back to your map.";
 		}
 		if (!mEditMode) {
 			return "Mapper: Browse mode — switch to Edit to change the map.";
@@ -1556,6 +1558,7 @@ public class MapperController {
 				here != null ? here.getId() : null, true);
 		mLastMoveAt = System.currentTimeMillis();
 		mDeclaredAwaitingSend = true;
+		mDeclaredCommand = cmd.trim();
 		return null;
 	}
 
@@ -2987,12 +2990,51 @@ public class MapperController {
 		}
 	}
 
+	/** {@code .map note [for <id>] <text>} on the game's map; {@code -} removes the note. */
+	public void gameMapNote(final String room, final String text) {
+		String t = text.trim();
+		mGameMap.note(room, t.equals("-") ? "" : t);
+	}
+
+	/**
+	 * {@code .map link <command> [from <id>] to <id>} on the game's map.
+	 *
+	 * @return usage, or null
+	 */
+	public String gameMapLink(final String args) {
+		// The last ones: "give ticket to captain to 123".
+		int to = args.toLowerCase(Locale.US).lastIndexOf(" to ");
+		if (to <= 0) {
+			return "Usage: .map link <command> [from <room id>] to <room id>";
+		}
+		String target = args.substring(to + 4).trim();
+		String head = args.substring(0, to).trim();
+		int from = fromAt(head);
+		mGameMap.addWay(from > 0 ? head.substring(from + 6).trim() : null,
+				from > 0 ? head.substring(0, from).trim() : head, target, false);
+		return null;
+	}
+
+	public void gameMapUnlink(final String args) {
+		mGameMap.removeWay(args.trim());
+	}
+
+	/** Where {@code from <id>} starts at the end of the text, or -1; "take boat from pier" has none. */
+	private int fromAt(final String s) {
+		int at = s.toLowerCase(Locale.US).lastIndexOf(" from ");
+		String room = at > 0 ? s.substring(at + 6).trim() : "";
+		// A number that is no room is a mistake to report, not a part of the command.
+		return mGameMap.hasRoom(room) || room.matches("\\d+") ? at : -1;
+	}
+
 	/** What the overlay needs to know of the game's map besides the area on screen. */
 	public void describeGameMap(final JSONObject root) throws JSONException {
 		root.put("gameMap", gameMapState());
 		if (isGameMap()) {
 			GameWalk.Shown walk = mGameMap.walk().shown();
 			root.put("gameRoom", mGameMap.playerRoom());
+			root.put("notesFile", mGameMap.notesPath());
+			root.put("notesStamp", mGameMap.notesStamp());
 			root.put("walking", walk.walking);
 			root.put("walkStatus", walk.status);
 			root.put("route", new org.json.JSONArray(walk.ahead));
@@ -3050,11 +3092,18 @@ public class MapperController {
 			mGameMap.update();
 			return null;
 		}
+		if (lower.equals("notes")) {
+			if (!isGameMap()) {
+				return "Mapper: the game's map is not on.";
+			}
+			mGameMap.listNotes();
+			return null;
+		}
 		if (lower.startsWith("room ")) {
 			String room = a.substring(5).trim();
 			return mGameMap.view(room) ? null : "Mapper: the game's map has no room " + room + ".";
 		}
-		return "Usage: .map game [on|off|update]";
+		return "Usage: .map game [on|off|update|notes]";
 	}
 
 	private void leaveGameMap() {
@@ -3068,6 +3117,15 @@ public class MapperController {
 		if (num.length() == 0) {
 			return;
 		}
+		String before = mGameMap.playerRoom();
+		boolean declared = mLastMove != null && mLastMove.declared;
+		// The same room again is no answer to .map route.
+		if (mGameMap.isOn() && !(declared && num.equals(before))) {
+			RememberedMove moved = consumeLastMove();
+			if (declared && moved != null) {
+				mGameMap.addWay(before, mDeclaredCommand, num, true);
+			}
+		}
 		MapTile tile = mGameMap.isOn() && mMap.isReadOnly() ? findTileByExternalId(num) : null;
 		if (tile == null) {
 			if (mGameMap.isOn()) {
@@ -3078,7 +3136,6 @@ public class MapperController {
 		}
 		mGameMap.at(num);
 		mRoomIdsSeen = true;
-		consumeLastMove();
 		FollowStep step = takeFollowStepInto(tile);
 		if (step != null && !mFollowAhead.isEmpty()) {
 			return;
@@ -3106,13 +3163,15 @@ public class MapperController {
 	}
 
 	void showGameArea(final MudMap area, final String room) {
-		MapTile here = room != null ? area.findTile(room) : null;
+		boolean again = room == null && mMap != null && mMap.isReadOnly()
+				&& area.getSourceFile().equals(mMap.getSourceFile());
+		MapTile here = area.findTile(again ? mMap.getCurrentTileId() : room);
 		if (here == null && !area.getTiles().isEmpty()) {
 			here = area.getTiles().get(0);
 		}
 		if (here != null) {
 			area.setCurrentTileId(here.getId());
-			area.setCurrentLevelId(here.getLevelId());
+			area.setCurrentLevelId(again ? mMap.getCurrentLevelId() : here.getLevelId());
 		}
 		mMap = area;
 		mFollowAhead.clear();
@@ -3172,6 +3231,24 @@ public class MapperController {
 			@Override
 			public void notLater(final Runnable r) {
 				mAutosaveHandler.removeCallbacks(r);
+			}
+
+			@Override
+			public GameNotes.Store notes() {
+				final Context ctx = context();
+				final String name = "game-map-notes-" + MapStore.safeName(connectionHost()) + ".json";
+				return new GameNotes.Store() {
+					@Override
+					public File file() {
+						return new File(ctx.getFilesDir(), name);
+					}
+
+					@Override
+					public void write(final byte[] data) throws java.io.IOException {
+						com.resurrection.blowtorch2.lib.util.AtomicFiles.writeInternal(ctx, name,
+								data, true);
+					}
+				};
 			}
 
 			@Override

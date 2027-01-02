@@ -1146,7 +1146,8 @@ public class MapperOverlayController
 			return false;
 		}
 		Toast.makeText(host.getMainWindow(),
-				"This is the game's own map and cannot be edited. Open your own map from Maps.",
+				"This is the game's own map. Long-press a room to add a note or a way."
+						+ " Your own map is in Maps.",
 				Toast.LENGTH_LONG).show();
 		return true;
 	}
@@ -1894,7 +1895,130 @@ public class MapperOverlayController
 		host.runMapCommand("go " + tile.getId());
 	}
 
+	private void showGameTileContext(final MapTile tile) {
+		final List<String> items = new ArrayList<String>();
+		final List<Runnable> actions = new ArrayList<Runnable>();
+		items.add("Go there");
+		actions.add(new Runnable() {
+			@Override
+			public void run() {
+				goToTile(tile);
+			}
+		});
+		items.add("Path to here");
+		actions.add(new Runnable() {
+			@Override
+			public void run() {
+				pathToTile(tile);
+			}
+		});
+		final String note = tile.getNotes() != null ? tile.getNotes() : "";
+		items.add(note.length() > 0 ? "Edit note…" : "Add note…");
+		actions.add(new Runnable() {
+			@Override
+			public void run() {
+				promptGameNote(tile, note);
+			}
+		});
+		if (snapshotPlayerRoom != null && snapshotPlayerRoom.length() > 0
+				&& !snapshotPlayerRoom.equals(tile.getId())) {
+			items.add("Add a way here from your room…");
+			actions.add(new Runnable() {
+				@Override
+				public void run() {
+					promptGameWay(tile, snapshotPlayerRoom);
+				}
+			});
+		}
+		GameArea area = gameArea;
+		for (final GameNotes.Way way : area != null ? area.notes.waysFrom(tile.getId())
+				: java.util.Collections.<GameNotes.Way>emptyList()) {
+			items.add("Remove your way \"" + way.command + "\"");
+			actions.add(new Runnable() {
+				@Override
+				public void run() {
+					host.runMapCommand("unlink " + way.command + " from " + way.from);
+				}
+			});
+		}
+		items.add("Center");
+		actions.add(new Runnable() {
+			@Override
+			public void run() {
+				if (mapperView != null) {
+					mapperView.centerOnTile(tile);
+				}
+			}
+		});
+		if (snapshotWalking) {
+			items.add("Stop walk");
+			actions.add(new Runnable() {
+				@Override
+				public void run() {
+					host.runMapCommand("stop");
+				}
+			});
+		}
+		String title = shortTileLabel(tile) + " (" + tile.getId() + ")";
+		new AlertDialog.Builder(host.getMainWindow())
+				.setTitle(note.length() > 0 ? title + "\n" + note : title)
+				.setItems(items.toArray(new CharSequence[0]), new DialogInterface.OnClickListener() {
+					@Override
+					public void onClick(DialogInterface dialog, int which) {
+						actions.get(which).run();
+					}
+				})
+				.show();
+	}
+
+	private void promptGameNote(final MapTile tile, final String note) {
+		final EditText edit = new EditText(host.getMainWindow());
+		edit.setHint("Note, empty to remove");
+		edit.setText(note);
+		edit.setSelection(note.length());
+		new AlertDialog.Builder(host.getMainWindow())
+				.setTitle("Note: " + shortTileLabel(tile))
+				.setView(edit)
+				.setPositiveButton("Save", new DialogInterface.OnClickListener() {
+					@Override
+					public void onClick(DialogInterface dialog, int which) {
+						String text = edit.getText().toString().trim();
+						host.runMapCommand("note for " + tile.getId() + " "
+								+ (text.length() > 0 ? MapNoteText.encode(text) : "-"));
+					}
+				})
+				.setNegativeButton("Cancel", null)
+				.show();
+	}
+
+	private void promptGameWay(final MapTile tile, final String from) {
+		final EditText edit = new EditText(host.getMainWindow());
+		edit.setHint("enter portal");
+		edit.setSingleLine(true);
+		new AlertDialog.Builder(host.getMainWindow())
+				.setTitle("Way to " + shortTileLabel(tile))
+				.setMessage("The command that takes you there from the room you are in (" + from
+						+ "). .map go will use it.")
+				.setView(edit)
+				.setPositiveButton("Save", new DialogInterface.OnClickListener() {
+					@Override
+					public void onClick(DialogInterface dialog, int which) {
+						String command = edit.getText().toString().trim();
+						if (command.length() > 0) {
+							host.runMapCommand("link " + command + " from " + from + " to "
+									+ tile.getId());
+						}
+					}
+				})
+				.setNegativeButton("Cancel", null)
+				.show();
+	}
+
 	private void showTileContext(final MapTile tile) {
+		if (snapshotMap != null && snapshotMap.isReadOnly()) {
+			showGameTileContext(tile);
+			return;
+		}
 		final MainWindow activity = host.getMainWindow();
 		final boolean edit = isControllerEditMode();
 		final CharSequence[] items = edit
@@ -1903,9 +2027,7 @@ public class MapperOverlayController
 						"Add level…", "Link to map…",
 						"Path to here", "Go there", "Change level", "Delete tile", "Center"
 				}
-				: snapshotWalking ? new CharSequence[] {
-						"Set as Here", "Path to here", "Go there", "Center", "Stop walk"
-				} : new CharSequence[] {
+				: new CharSequence[] {
 						"Set as Here", "Path to here", "Go there", "Center"
 				};
 		new AlertDialog.Builder(activity)
@@ -1929,9 +2051,6 @@ public class MapperOverlayController
 									mapperView.setCurrentTileId(tile.getId());
 									mapperView.centerOnTile(tile);
 								}
-								break;
-							case 4:
-								host.runMapCommand("stop");
 								break;
 							default:
 								break;
@@ -2156,6 +2275,7 @@ public class MapperOverlayController
 				final GameRoutes have = gameRoutes != null && version.equals(gameRoutes.version)
 						? gameRoutes : null;
 				final String from = snapshotPlayerRoom;
+				final java.io.File notes = new java.io.File(snapshotNotesFile);
 				new Thread("bt-map-search") {
 					@Override
 					public void run() {
@@ -2165,7 +2285,7 @@ public class MapperOverlayController
 							if (all == null) {
 								all = GameRoutes.read(version);
 							}
-							places = all.find(from, query, 200);
+							places = all.find(from, query, GameMap.readNotes(notes), 200);
 						} catch (Exception e) {
 							android.util.Log.w("BlowTorch", "game map search failed", e);
 						} catch (OutOfMemoryError e) {
@@ -2214,7 +2334,11 @@ public class MapperOverlayController
 
 					@Override
 					public void onPath(MapTile tile, List<String> path) {
-						if (tile != null) {
+						if (tile != null && path == null) {
+							host.runMapCommand("game room " + tile.getId());
+							Toast.makeText(activity, "No way known. The map shows the room.",
+									Toast.LENGTH_SHORT).show();
+						} else if (tile != null) {
 							pathToTile(tile);
 						} else if (path == null || path.isEmpty()) {
 							setStickyStatus("No path");
@@ -3149,11 +3273,13 @@ public class MapperOverlayController
 		}
 		// A floor of the game's map never changes, so a step on it only moves Here.
 		String floor = map.isReadOnly()
-				? map.getSourceFile().getPath() + "\n" + map.getCurrentLevelId() : null;
+				? map.getSourceFile().getPath() + "\n" + snapshotNotesStamp + "\n"
+						+ map.getCurrentLevelId() : null;
 		if (floor == null || !floor.equals(shownGameFloor)) {
 			mapperView.setTileIndex(buildTileIndex(map));
 			mapperView.setLevelIndex(buildLevelIndex(map));
 			mapperView.setTiles(tilesOnCurrentLevel(map));
+			mapperView.setMarkNotes(floor != null);
 			shownGameFloor = floor;
 		}
 		mapperView.setCurrentTileId(map.getCurrentTileId());
@@ -3860,6 +3986,8 @@ public class MapperOverlayController
 	private String snapshotWalkStatus = "";
 	/** Where the player is, which the area on screen need not show. */
 	private String snapshotPlayerRoom;
+	private String snapshotNotesFile = "";
+	private String snapshotNotesStamp = "";
 	/** File and floor of the game's map that {@link #mapperView} holds, or null. */
 	private String shownGameFloor;
 
@@ -3927,7 +4055,8 @@ public class MapperOverlayController
 			org.json.JSONObject root = new org.json.JSONObject(json);
 			MudMap map = MapStore.fromJson(root);
 			String areaFile = root.optString("areaFile", "");
-			if (areaFile.length() > 0 && !addGameArea(map, new java.io.File(areaFile))) {
+			if (areaFile.length() > 0 && !addGameArea(map, new java.io.File(areaFile),
+					root.optString("notesFile", ""), root.optString("notesStamp", ""))) {
 				return null;
 			}
 			return new Snapshot(root, map);
@@ -3938,25 +4067,42 @@ public class MapperOverlayController
 	}
 
 	/** The last area of the game's map read from disk. Its rooms are shared and never changed. */
-	private volatile MudMap gameArea;
+	private volatile GameArea gameArea;
+
+	private static final class GameArea {
+		final MudMap map;
+		final GameNotes notes;
+		final String stamp;
+
+		GameArea(final MudMap map, final GameNotes notes, final String stamp) {
+			this.map = map;
+			this.notes = notes;
+			this.stamp = stamp;
+		}
+	}
+
 	/** The service shows the game's map and {@link #snapshotMap} is still an older one. */
 	private boolean gameAreaPending;
 
 	/** @return false when the area is still to be read, which is not done on the UI thread */
-	private boolean addGameArea(final MudMap map, final java.io.File file) throws Exception {
-		MudMap area = gameArea;
-		if (area == null || !file.equals(area.getSourceFile())) {
+	private boolean addGameArea(final MudMap map, final java.io.File file, final String notesFile,
+			final String stamp) throws Exception {
+		GameArea area = gameArea;
+		if (area == null || !file.equals(area.map.getSourceFile()) || !stamp.equals(area.stamp)) {
 			if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
 				gameAreaPending = true;
 				refresher.request();
 				return false;
 			}
-			area = GameMapStore.loadArea(file);
+			MudMap read = GameMapStore.loadArea(file);
+			GameNotes notes = GameMap.readNotes(new java.io.File(notesFile));
+			notes.applyTo(read);
+			area = new GameArea(read, notes, stamp);
 			gameArea = area;
 		}
 		map.setSourceFile(file);
-		map.setLevels(area.getLevels());
-		map.setTiles(area.getTiles());
+		map.setLevels(area.map.getLevels());
+		map.setTiles(area.map.getTiles());
 		return true;
 	}
 
@@ -3999,6 +4145,8 @@ public class MapperOverlayController
 			gameAreaPending = false;
 			snapshotGameMap = root.optString("gameMap", GameMap.NONE);
 			snapshotPlayerRoom = root.optString("gameRoom", "");
+			snapshotNotesFile = root.optString("notesFile", "");
+			snapshotNotesStamp = root.optString("notesStamp", "");
 			snapshotWalking = root.optBoolean("walking", false);
 			String walk = root.optString("walkStatus", "");
 			if (!walk.equals(snapshotWalkStatus)) {

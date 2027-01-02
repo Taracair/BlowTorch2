@@ -22,12 +22,16 @@ final class GameRoutes {
 		final String area;
 		/** From where the player is; -1 when no way is known. */
 		final int steps;
+		/** The player's, or empty. */
+		final String note;
 
-		Place(final String id, final String title, final String area, final int steps) {
+		Place(final String id, final String title, final String area, final int steps,
+				final String note) {
 			this.id = id;
 			this.title = title;
 			this.area = area;
 			this.steps = steps;
+			this.note = note;
 		}
 
 		String label() {
@@ -169,6 +173,12 @@ final class GameRoutes {
 		return room != null && index.containsKey(room);
 	}
 
+	/** @return null when the map has no such room */
+	Place place(final String room) {
+		Integer i = index.get(room);
+		return i == null ? null : new Place(room, titles.get(i), areaNames.get(areas.get(i)), -1, "");
+	}
+
 	/** Breadth-first from one room. */
 	private final class Walk {
 		final int[] steps = new int[ids.size()];
@@ -177,7 +187,23 @@ final class GameRoutes {
 		/** Nearest first, then the rooms no way leads to. */
 		final int[] order = new int[ids.size()];
 
-		Walk(final String from) {
+		private final GameNotes mine;
+		private final Map<Integer, List<GameNotes.Way>> ways =
+				new HashMap<Integer, List<GameNotes.Way>>();
+
+		Walk(final String from, final GameNotes mine) {
+			this.mine = mine;
+			for (GameNotes.Way way : mine.ways) {
+				Integer room = index.get(way.from);
+				if (room != null && index.containsKey(way.to)) {
+					List<GameNotes.Way> list = ways.get(room);
+					if (list == null) {
+						list = new ArrayList<GameNotes.Way>();
+						ways.put(room, list);
+					}
+					list.add(way);
+				}
+			}
 			Arrays.fill(steps, -1);
 			int end = 0;
 			Integer start = from != null ? index.get(from) : null;
@@ -187,14 +213,15 @@ final class GameRoutes {
 			}
 			for (int at = 0; at < end; at++) {
 				int room = order[at];
+				List<GameNotes.Way> own = ways.get(room);
 				for (int k = 0; k < targets[room].length; k++) {
-					int to = targets[room][k];
-					if (to >= 0 && steps[to] < 0) {
-						steps[to] = steps[room] + 1;
-						before[to] = room;
-						by[to] = exits.get(room)[k];
-						order[end++] = to;
+					String command = exits.get(room)[k];
+					if (own == null || !replaced(own, command)) {
+						end = reach(targets[room][k], room, command, end);
 					}
+				}
+				for (int k = 0; own != null && k < own.size(); k++) {
+					end = reach(index.get(own.get(k).to), room, own.get(k).command, end);
 				}
 			}
 			for (int i = 0; i < steps.length; i++) {
@@ -204,18 +231,44 @@ final class GameRoutes {
 			}
 		}
 
+		private boolean replaced(final List<GameNotes.Way> own, final String command) {
+			for (GameNotes.Way way : own) {
+				if (GameNotes.sameCommand(way.command, command)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private int reach(final int to, final int from, final String command, final int end) {
+			if (to < 0 || steps[to] >= 0) {
+				return end;
+			}
+			steps[to] = steps[from] + 1;
+			before[to] = from;
+			by[to] = command;
+			order[end] = to;
+			return end + 1;
+		}
+
 		Place place(final int room) {
+			String note = mine.notes.get(ids.get(room));
 			return new Place(ids.get(room), titles.get(room), areaNames.get(areas.get(room)),
-					steps[room]);
+					steps[room], note != null ? note : "");
 		}
 	}
 
-	/** 0 best: title, area name, part of a title, part of an area name; 4 is no match. */
-	private int rank(final int room, final String q) {
+	/** 0 best: title, area name, part of a title or note, part of an area name; 4 is no match. */
+	private int rank(final int room, final String q, final GameNotes mine) {
 		String title = titlesLower.get(room);
 		String area = areasLower.get(areas.get(room));
-		return title.equals(q) ? 0 : area.equals(q) ? 1 : title.contains(q) ? 2
+		return title.equals(q) ? 0 : area.equals(q) ? 1 : title.contains(q) || noted(room, q, mine) ? 2
 				: area.contains(q) ? 3 : 4;
+	}
+
+	private boolean noted(final int room, final String q, final GameNotes mine) {
+		String note = mine.notes.isEmpty() ? null : mine.notes.get(ids.get(room));
+		return note != null && note.toLowerCase(Locale.US).contains(q);
 	}
 
 	/**
@@ -223,8 +276,8 @@ final class GameRoutes {
 	 *
 	 * @return null when nothing fits; no commands when no way is known, or when already there
 	 */
-	Route route(final String from, final String query) {
-		Walk walk = new Walk(from);
+	Route route(final String from, final String query, final GameNotes mine) {
+		Walk walk = new Walk(from, mine);
 		int goal = -1;
 		Integer exact = index.get(query.trim());
 		if (exact != null) {
@@ -237,7 +290,7 @@ final class GameRoutes {
 					// Whatever fits better from here on cannot be reached.
 					break;
 				}
-				int rank = rank(room, q);
+				int rank = rank(room, q, mine);
 				if (rank < best) {
 					best = rank;
 					goal = room;
@@ -259,20 +312,21 @@ final class GameRoutes {
 		return new Route(walk.place(goal), commands, rooms);
 	}
 
-	/** Rooms with this text in the title, nearest first; if none, the nearest room of each area so named. */
-	List<Place> find(final String from, final String query, final int limit) {
+	/** Rooms with this text in the title or note, nearest first; if none, the nearest room of each area so named. */
+	List<Place> find(final String from, final String query, final GameNotes mine,
+			final int limit) {
 		List<Place> out = new ArrayList<Place>();
 		String q = query.trim().toLowerCase(Locale.US);
 		if (q.length() == 0) {
 			return out;
 		}
-		Walk walk = new Walk(from);
+		Walk walk = new Walk(from, mine);
 		Integer exact = index.get(q);
 		if (exact != null) {
 			out.add(walk.place(exact));
 		}
 		for (int i = 0; i < walk.order.length && out.size() < limit; i++) {
-			if (titlesLower.get(walk.order[i]).contains(q)) {
+			if (titlesLower.get(walk.order[i]).contains(q) || noted(walk.order[i], q, mine)) {
 				out.add(walk.place(walk.order[i]));
 			}
 		}

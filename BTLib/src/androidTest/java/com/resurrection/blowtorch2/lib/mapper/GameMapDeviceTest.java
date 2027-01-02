@@ -64,9 +64,9 @@ public class GameMapDeviceTest {
 		t = lap("read all rooms for routes", t);
 		all = GameRoutes.read(map.dir);
 		t = lap("read them again", t);
-		lap("route of " + all.route("46870", "58856").commands.size() + " steps", t);
+		lap("route of " + all.route("46870", "58856", GameNotes.NONE).commands.size() + " steps", t);
 		t = System.nanoTime();
-		all.find("46870", "nothing like it", 20);
+		all.find("46870", "nothing like it", GameNotes.NONE, 20);
 		t = lap("search that finds nothing", t);
 		File biggest = null;
 		for (File f : map.dir.listFiles()) {

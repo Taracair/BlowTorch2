@@ -4543,7 +4543,8 @@ in **Map → Maps**. Nothing is downloaded before you ask.
   itself. A passage to another area is marked ○; tap it to look there, and the
   next room you enter brings you back.
 - It shows the rooms you have not visited yet too.
-- It cannot be edited, and your own map is kept as it was. `.map game off`, or
+- Its rooms cannot be moved or deleted, and your own map is kept as it was.
+  `.map game off`, or
   your map in **Map → Maps**, goes back to it. The choice is kept per world.
 - `.map find`, `.map path` and `.map go` work across the whole game. `.map go
   market square` takes the nearest room of that name, `.map go city of tristeza`
@@ -4553,8 +4554,19 @@ in **Map → Maps**. Nothing is downloaded before you ask.
   named the next room. It ends by itself when another room comes, or none within
   8 seconds (a closed door, for example), and says how to go on. `.map stop`, or
   **Nav → Stop walk**, ends it. The way ahead is blue on the map.
-- Only passages in the game's file are used. A ship or a portal that is not in it
-  is not a way: the map then says so.
+- Only ways in the game's file, and your own, are used. A ship or a portal that is
+  in neither is not a way: the map then says so.
+- **Your notes.** Long-press a room → **Add note…**, or `.map note buys gems` for
+  the room you are in. A yellow corner marks the room, and `.map find gems` and
+  `.map go gems` find it. `.map note -` removes it.
+- **Your own ways.** Stand in front of the portal and type `.map route enter
+  portal`: it is sent, and the next room is linked by it, if the game names that
+  room within 4 seconds. For a ship, long-press the room it takes you to → **Add a
+  way here from your room…**, or type `.map link board ship from 58829 to 46870`.
+  `.map go` uses these ways; one with the name of an exit in the game's file takes
+  its place. `.map unlink board ship from 58829` removes it.
+- Notes and ways stay when the game sends a newer map. `.map game notes` lists
+  them. They are kept in the app, not in `/BlowTorch/maps/`.
 - On each connect BlowTorch asks whether the file has changed and downloads it
   again only then. `.map game update` asks now.
 - The marker needs the room numbers in `Room.Info` to be those of the map file.
@@ -4733,6 +4745,7 @@ Print the summary with `.map dirs`.
     `.map dirs`                                                             Movement lexicon / grid offsets
     `.map maps` / `.map load <name>` / `.map new <name>`                    List / open / create (new name must be unique)
     `.map game` / `.map game off` / `.map game update`                      Show the map the game provides (downloads it the first time) / back to yours / check for a newer one
+    `.map game notes`                                                       List your notes and ways on that map
     `.map deletemap <name>`                                                 Delete a saved map file (UI: **Map → Maps** → long-press)
     `.map portal|linkmap <cmd> map <name> [from <id>]`                      Portal exit to another map file
     `.map levelink <cmd> new|to <levelId>|independent <name> [from <id>]`   Floor link (↑/↓ / existing / independent)

@@ -180,6 +180,9 @@ public class MapperView extends View {
 	 */
 	private final BoxIndex placedLabels = new BoxIndex();
 	private final List<InterLevelBadge> interLevelBadges = new ArrayList<InterLevelBadge>();
+	private boolean markNotes;
+	private final Path notePath = new Path();
+	private final Paint notePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 	private final java.util.HashSet<String> pathHighlightIds = new java.util.HashSet<String>();
 
 	private final ScaleGestureDetector scaleDetector;
@@ -308,6 +311,7 @@ public class MapperView extends View {
 		dragGhostStroke.setColor(0xFFE8C547);
 		dragGhostStroke.setStyle(Paint.Style.STROKE);
 		dragGhostStroke.setStrokeWidth(3f);
+		notePaint.setColor(0xFFFFD54F);
 		pathHighlightFill.setColor(0x443D7AB8);
 		pathHighlightFill.setStyle(Paint.Style.FILL);
 		pathHighlightStroke.setColor(0xFF6EB0FF);
@@ -587,6 +591,11 @@ public class MapperView extends View {
 		return showLinkLabels;
 	}
 
+	/** Mark rooms that have a note. */
+	public void setMarkNotes(boolean mark) {
+		markNotes = mark;
+	}
+
 	/** Highlight a route (tile ids). Null/empty clears. */
 	public void setPathHighlight(List<String> tileIds) {
 		pathHighlightIds.clear();
@@ -782,6 +791,15 @@ public class MapperView extends View {
 					isSelected ? selectedStroke : tileStroke);
 			if (onPath) {
 				canvas.drawRoundRect(tmpRect, 6f * scale, 6f * scale, pathHighlightStroke);
+			}
+			if (markNotes && tile.getNotes() != null && tile.getNotes().length() > 0) {
+				float fold = bs * 0.28f;
+				notePath.rewind();
+				notePath.moveTo(left + bs - fold, top);
+				notePath.lineTo(left + bs, top);
+				notePath.lineTo(left + bs, top + fold);
+				notePath.close();
+				canvas.drawPath(notePath, notePaint);
 			}
 			drawSpecialExitDots(canvas, tile, left, top, bs);
 			String label = tile.getTitle();

@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat;
 public class MapperSearchDialog extends Dialog {
 
 	public interface Callback {
+		/** @param path null when no way there is known */
 		void onPath(MapTile tile, List<String> path);
 		void onGo(MapTile tile, List<String> path);
 	}
@@ -53,6 +54,8 @@ public class MapperSearchDialog extends Dialog {
 	private ListView resultsList;
 	private List<MapTile> results = new ArrayList<MapTile>();
 	private MapTile selected;
+	/** Found in the whole game, but no way there is known. */
+	private final java.util.Set<MapTile> unreachable = new java.util.HashSet<MapTile>();
 
 	public MapperSearchDialog(Context context, MapperController controller,
 			Callback callback) {
@@ -100,7 +103,7 @@ public class MapperSearchDialog extends Dialog {
 		searchStrip.setPadding(stripPad, stripPad, stripPad, dip(getContext(), 2));
 
 		queryEdit = new EditText(getContext());
-		queryEdit.setHint(search != null ? "Room or area, in the whole game" : "Title or notes");
+		queryEdit.setHint(search != null ? "Room, area or your note" : "Title or notes");
 		queryEdit.setSingleLine(true);
 		queryEdit.setMinHeight(dip(getContext(), 42));
 		queryEdit.setBackgroundResource(R.drawable.editor_search_field_bg);
@@ -136,7 +139,7 @@ public class MapperSearchDialog extends Dialog {
 					return;
 				}
 				if (callback != null) {
-					callback.onPath(tile, pathTo(tile));
+					callback.onPath(tile, unreachable.contains(tile) ? null : pathTo(tile));
 				}
 			}
 		});
@@ -218,13 +221,18 @@ public class MapperSearchDialog extends Dialog {
 					return;
 				}
 				results = new ArrayList<MapTile>();
+				unreachable.clear();
 				List<String> labels = new ArrayList<String>();
 				for (GameRoutes.Place p : places) {
 					MapTile tile = new MapTile(p.id, null, 0, 0);
 					tile.setTitle(p.title);
 					results.add(tile);
+					if (p.steps < 0) {
+						unreachable.add(tile);
+					}
 					labels.add(p.label() + "\n" + p.id + ", " + (p.steps < 0 ? "no way known"
-							: p.steps + " steps"));
+							: p.steps + " steps")
+							+ (p.note.length() > 0 ? "\n" + p.note : ""));
 				}
 				selected = results.isEmpty() ? null : results.get(0);
 				show(labels);

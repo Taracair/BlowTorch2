@@ -214,6 +214,24 @@ public class GameMapTest {
 		}
 
 		@Override
+		public GameNotes.Store notes() {
+			final File file = new File(dir, "notes.json");
+			return new GameNotes.Store() {
+				@Override
+				public File file() {
+					return file;
+				}
+
+				@Override
+				public void write(final byte[] data) throws IOException {
+					java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+					out.write(data);
+					out.close();
+				}
+			};
+		}
+
+		@Override
 		public void send(final String command) {
 			sent.add(command);
 		}
@@ -693,8 +711,173 @@ public class GameMapTest {
 		for (String name : new String[] { ".disconnect", "west;.disconnect", "/os.exit()" }) {
 			GameMapStore.Installed map = GameMapStore.install(tmp.newFolder(), xml(
 					XML.replace("direction=\"west\"", "direction=\"" + name + "\"")), URL, "");
-			assertEquals(-1, GameRoutes.read(map.dir).route("58829", "46870").goal.steps);
+			assertEquals(-1, GameRoutes.read(map.dir).route("58829", "46870", GameNotes.NONE).goal.steps);
 		}
+	}
+
+	@Test
+	public void notesStayWhenTheGameSendsANewerMap() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapNote(null, "ask about the key\nlater");
+		w.here();
+		assertEquals("ask about the key\nlater", w.mapper.currentTile().getNotes());
+		w.mapper.gameMapNote("46870", "sell here");
+		w.here();
+		w.newVersion = true;
+		w.mapper.gameMapCommand("update");
+		w.here();
+		assertEquals("ask about the key\nlater", w.mapper.currentTile().getNotes());
+		// A note is found like a title.
+		w.mapper.gameMapFind("SELL");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("Tristeza, 2 steps — sell here"));
+		w.mapper.gameMapRoute("sell", true);
+		w.here();
+		assertEquals(list("out"), w.sent);
+		w.mapper.gameMapNote(null, "-");
+		w.here();
+		assertEquals("58856", w.here());
+		assertTrue(w.mapper.currentTile().getNotes() == null
+				|| w.mapper.currentTile().getNotes().length() == 0);
+		w.mapper.gameMapCommand("notes");
+		w.here();
+		assertFalse(w.lastNote(), w.lastNote().contains("key"));
+		assertTrue(w.lastNote(), w.lastNote().contains("46870 Market Square — City of Tristeza: sell here"));
+	}
+
+	@Test
+	public void goUsesAnAddedWay() throws Exception {
+		World w = inTheOffice();
+		assertNull(w.mapper.gameMapLink("give ticket to captain from 58829 to 7"));
+		w.here();
+		w.mapper.gameMapRoute("nowhere", true);
+		w.here();
+		w.room("58829");
+		w.room("7");
+		assertEquals("7", w.here());
+		assertEquals(list("out", "give ticket to captain"), w.sent);
+		w.mapper.gameMapUnlink("give ticket to captain from 58829");
+		w.here();
+		w.room("58856");
+		w.here();
+		w.mapper.gameMapRoute("nowhere", true);
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("no way from here"));
+	}
+
+	@Test
+	public void anAddedWayReplacesTheGamesExitOfThatName() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapLink("w from 58829 to 7");
+		w.here();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("no way from here"));
+		MapTile pool = w.mapper.getMap().findTile("58829");
+		assertNull(exit(pool, "west"));
+		assertEquals("Area -1", exit(pool, "w").getTargetMap());
+	}
+
+	@Test
+	public void mapRouteAddsTheWayItFinds() throws Exception {
+		World w = inTheOffice();
+		assertNull(w.mapper.declareMove("enter portal"));
+		w.mapper.onPlayerCommand("enter portal");
+		// The room again before the portal has done its work.
+		w.room("58856");
+		w.room("7");
+		assertEquals("7", w.here());
+		GameNotes mine = GameNotes.read(w.notes().file());
+		assertEquals(1, mine.ways.size());
+		assertEquals("enter portal", mine.ways.get(0).command);
+		assertEquals("58856", mine.ways.get(0).from);
+		assertEquals("7", mine.ways.get(0).to);
+		// A way the game's file has is not added again.
+		w.room("58829");
+		w.here();
+		w.mapper.declareMove("walk west");
+		w.mapper.onPlayerCommand("walk west");
+		w.room("46870");
+		w.here();
+		assertEquals(1, GameNotes.read(w.notes().file()).ways.size());
+	}
+
+	@Test
+	public void aStepRightAfterANoteDoesNotHideIt() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapNote("58829", "x");
+		// The note is written, the area is about to be read again.
+		w.disk.tasks.remove(0).run();
+		w.room("58829");
+		assertEquals("58829", w.here());
+		assertEquals("x", w.mapper.currentTile().getNotes());
+	}
+
+	@Test
+	public void mapRouteKeepsTheCommandAsTyped() throws Exception {
+		World w = inTheOffice();
+		w.mapper.declareMove("go Portal");
+		w.mapper.onPlayerCommand("go Portal");
+		w.room("7");
+		w.here();
+		assertEquals("go Portal", GameNotes.read(w.notes().file()).ways.get(0).command);
+	}
+
+	@Test
+	public void whatIsNoLongerOnTheMapCanStillBeRemoved() throws Exception {
+		World w = inTheOffice();
+		GameNotes.Way gone = new GameNotes.Way("111", "take boat from pier", "7", "");
+		w.notes().write(GameNotes.NONE.withNote("111", "old").withWay(gone).toBytes());
+		w.mapper.gameMapCommand("notes");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("111 (not on the map any more): old"));
+		w.mapper.gameMapNote("111", "-");
+		w.mapper.gameMapUnlink("take boat from pier from 111");
+		w.here();
+		GameNotes mine = GameNotes.read(w.notes().file());
+		assertTrue(mine.notes.isEmpty());
+		assertTrue(mine.ways.isEmpty());
+		// From here, with a command that has "from" in it.
+		w.mapper.gameMapLink("take boat from pier to 7");
+		w.here();
+		assertEquals("take boat from pier", GameNotes.read(w.notes().file()).ways.get(0).command);
+		w.mapper.gameMapUnlink("take boat from pier");
+		w.here();
+		assertTrue(GameNotes.read(w.notes().file()).ways.isEmpty());
+	}
+
+	@Test
+	public void aWrongRoomNumberIsNotPartOfTheCommand() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapLink("board ship from 58892 to 46870");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("room 58892 is not on"));
+		assertFalse(w.notes().file().exists());
+	}
+
+	@Test
+	public void aDamagedNotesFileIsNotWrittenOver() throws Exception {
+		World w = inTheOffice();
+		w.notes().write("{ broken".getBytes("UTF-8"));
+		w.mapper.gameMapNote(null, "x");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("could not be changed"));
+		assertEquals(8, w.notes().file().length());
+		w.room("46870");
+		assertEquals("46870", w.here());
+	}
+
+	@Test
+	public void aNoteKeepsThePlaceLookedAt() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapCommand("room 46870");
+		w.here();
+		w.mapper.gameMapNote("46870", "x");
+		assertEquals("46870", w.here());
+		assertEquals("x", w.mapper.currentTile().getNotes());
+		w.mapper.gameMapNote("424242", "x");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("not on the game's map"));
 	}
 
 	/** Runs only with MMP_FILE set to a downloaded map.xml. */
@@ -719,10 +902,10 @@ public class GameMapTest {
 		assertEquals(map.rooms(), rooms);
 		GameRoutes all = GameRoutes.read(map.dir);
 		// Counted from the same file by a separate script.
-		GameRoutes.Place far = farthest(all.find("46870", "e", Integer.MAX_VALUE));
+		GameRoutes.Place far = farthest(all.find("46870", "e", GameNotes.NONE, Integer.MAX_VALUE));
 		assertEquals(518, far.steps);
 		for (String to : new String[] { "58856", far.id }) {
-			GameRoutes.Route route = all.route("46870", to);
+			GameRoutes.Route route = all.route("46870", to, GameNotes.NONE);
 			String at = "46870";
 			for (int i = 0; i < route.commands.size(); i++) {
 				MapTile room = GameMapStore.loadArea(map.areaFileOf(at)).findTile(at);

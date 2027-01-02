@@ -197,6 +197,15 @@ final class GameMapStore {
 				new GZIPInputStream(new FileInputStream(file), 16384), UTF8), 16384);
 	}
 
+	static String areaName(final File file) throws IOException {
+		BufferedReader r = areaReader(file);
+		try {
+			return r.readLine();
+		} finally {
+			r.close();
+		}
+	}
+
 	/** One area, marked read-only by its source file. */
 	static MudMap loadArea(final File file) throws IOException {
 		BufferedReader r = areaReader(file);

@@ -126,7 +126,11 @@ public class MapCommand extends SpecialCommand {
 			return doTitleOrNotes(c, mapper, rest, true);
 		case "note":
 		case "notes":
-			if (!requireEdit(c, mapper)) {
+			if (mapper.isGameMap() && rest.length() == 0) {
+				note(c, mapper.gameMapCommand("notes"));
+				return null;
+			}
+			if (!mapper.isGameMap() && !requireEdit(c, mapper)) {
 				return null;
 			}
 			return doTitleOrNotes(c, mapper, rest, false);
@@ -142,11 +146,19 @@ public class MapCommand extends SpecialCommand {
 			}
 			return doLockFlag(c, mapper, rest, false);
 		case "link":
+			if (mapper.isGameMap()) {
+				note(c, mapper.gameMapLink(rest));
+				return null;
+			}
 			if (!requireEdit(c, mapper)) {
 				return null;
 			}
 			return doLink(c, mapper, rest);
 		case "unlink":
+			if (mapper.isGameMap() && rest.length() > 0) {
+				mapper.gameMapUnlink(rest);
+				return null;
+			}
 			if (!requireEdit(c, mapper)) {
 				return null;
 			}
@@ -327,7 +339,9 @@ public class MapCommand extends SpecialCommand {
 			tileId = after.substring(0, sp).trim();
 			text = after.substring(sp + 1);
 		}
-		if (title) {
+		if (!title && mapper.isGameMap()) {
+			mapper.gameMapNote(tileId, MapNoteText.decode(text));
+		} else if (title) {
 			note(c, mapper.setTitle(tileId, text));
 		} else {
 			note(c, mapper.setNotes(tileId, MapNoteText.decode(text)));
@@ -1342,6 +1356,7 @@ public class MapCommand extends SpecialCommand {
 		sb.append("  .map find|search <query> | .map path <query>\n");
 		sb.append("  .map goto <query>  (send if path_auto_send) | .map go <query|id> (always send)\n");
 		sb.append("  .map stop  (end a walk on the game's own map)\n");
+		sb.append("  .map game notes  (what you added to it with .map note, link and route)\n");
 		sb.append("  .map title <text> | .map note|notes <text>\n");
 		sb.append("  .map title for <id> <text> | .map note for <id> <text>\n");
 		sb.append("      (<id> is the mapper tile id or the game room id)\n");

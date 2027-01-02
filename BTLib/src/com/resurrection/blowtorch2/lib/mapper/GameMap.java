@@ -29,10 +29,13 @@ final class GameMap {
 		/** Where this world's map is kept, or null when there is no world. */
 		File worldDir();
 
+		/** The player's notes for this world. */
+		GameNotes.Store notes();
+
 		/** The game map is about to replace the player's own. */
 		void entering();
 
-		/** Show this area. {@code room} may be null or missing from it. */
+		/** Show this area. {@code room} may be missing from it; null keeps the place shown. */
 		void show(MudMap area, String room);
 
 		String recall(String key);
@@ -67,8 +70,8 @@ final class GameMap {
 	/** The area being read and the room to show in it, or null. */
 	private File loading;
 	private String loadingRoom;
-	/** Installed version the area on screen is from. */
-	private File shownVersion;
+	/** The area on screen. */
+	private File shownArea;
 	/** What is being downloaded is to be shown when it is here. */
 	private boolean showFetched;
 	/** An area could not be read, so the next download must not be skipped as unchanged. */
@@ -158,7 +161,7 @@ final class GameMap {
 	private void leave() {
 		on = false;
 		showFetched = false;
-		shownVersion = null;
+		shownArea = null;
 		routes = null;
 		asks++;
 		routeAsked = false;
@@ -205,8 +208,9 @@ final class GameMap {
 			return;
 		}
 		File area = installed.areaFileOf(room);
-		if (area != null && !installed.dir.equals(shownVersion)) {
-			// A newer version is on its way to the screen.
+		if (area != null && (area.equals(loading) || shownArea == null
+				|| !installed.dir.equals(shownArea.getParentFile()))) {
+			// A newer version, or a changed note, is on its way to the screen.
 			load(area, room);
 		} else {
 			// It was asked for from an older room.
@@ -226,6 +230,10 @@ final class GameMap {
 
 	GameWalk walk() {
 		return walk;
+	}
+
+	boolean hasRoom(final String room) {
+		return installed != null && installed.areaFileOf(room) != null;
 	}
 
 	/** Where the game says the player is; the map may be showing another room. */
@@ -251,7 +259,7 @@ final class GameMap {
 
 	private interface Ask {
 		/** In the background. @return what to do with the answer */
-		Runnable answer(GameRoutes all, String from);
+		Runnable answer(GameRoutes all, String from, GameNotes mine);
 	}
 
 	/** Find the way to a room anywhere in the game. @param go walk it, or only show it */
@@ -260,17 +268,17 @@ final class GameMap {
 			walk.tell("the game has not said which room you are in. Take a step first.");
 			return;
 		}
-		final int mine = ++asks;
+		final int ask = ++asks;
 		routeAsked = true;
 		ask(new Ask() {
 			@Override
-			public Runnable answer(final GameRoutes all, final String from) {
+			public Runnable answer(final GameRoutes all, final String from, final GameNotes mine) {
 				final boolean known = all.has(from);
-				final GameRoutes.Route r = all.route(from, query);
+				final GameRoutes.Route r = all.route(from, query, mine);
 				return new Runnable() {
 					@Override
 					public void run() {
-						if (mine == asks) {
+						if (ask == asks) {
 							routeAsked = false;
 							routed(r, known, from, query, go);
 						}
@@ -327,9 +335,9 @@ final class GameMap {
 	void find(final String query) {
 		ask(new Ask() {
 			@Override
-			public Runnable answer(final GameRoutes all, final String from) {
+			public Runnable answer(final GameRoutes all, final String from, final GameNotes mine) {
 				final int most = 20;
-				List<GameRoutes.Place> found = all.find(from, query, most + 1);
+				List<GameRoutes.Place> found = all.find(from, query, mine, most + 1);
 				final StringBuilder sb = new StringBuilder();
 				if (found.isEmpty()) {
 					sb.append("Mapper: no room or area called \"").append(query)
@@ -341,6 +349,9 @@ final class GameMap {
 					GameRoutes.Place p = found.get(i);
 					sb.append("\n  ").append(p.id).append("  ").append(p.label()).append(", ")
 							.append(p.steps < 0 ? "no way known" : p.steps + " steps");
+					if (p.note.length() > 0) {
+						sb.append(" — ").append(p.note.replace('\n', ' '));
+					}
 				}
 				if (found.size() > most) {
 					sb.append("\n  …");
@@ -358,6 +369,7 @@ final class GameMap {
 	private void ask(final Ask question) {
 		final File version = installed.dir;
 		final String from = lastRoom;
+		final File notes = host.notes().file();
 		if (!isRead(version)) {
 			// 2.8 s for StickMUD's map on a Pixel 9a (debug build).
 			host.note("Mapper: reading the whole map, this takes a few seconds the first time…");
@@ -373,7 +385,7 @@ final class GameMap {
 						all = GameRoutes.read(version);
 						routes = all;
 					}
-					answer = question.answer(all, from);
+					answer = question.answer(all, from, readNotes(notes));
 				} catch (Exception e) {
 					broken = true;
 					com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.ask", e);
@@ -400,6 +412,196 @@ final class GameMap {
 				});
 			}
 		});
+	}
+
+	/** For showing: a damaged file must not take the map away. Edits do not go on over one. */
+	static GameNotes readNotes(final File file) {
+		try {
+			return GameNotes.read(file);
+		} catch (Exception e) {
+			com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.readNotes", e);
+			return GameNotes.NONE;
+		}
+	}
+
+	String notesPath() {
+		return host.notes().file().getPath();
+	}
+
+	String notesStamp() {
+		// From the file: another character in the same game may have changed it.
+		return GameNotes.stamp(host.notes().file());
+	}
+
+	private interface Change {
+		/** In the background. @return {@code mine} itself when there is nothing to save */
+		GameNotes make(GameNotes mine, StringBuilder say) throws IOException;
+	}
+
+	/** One thread for every world: two characters in one game share the file. */
+	private void change(final Change change) {
+		final GameNotes.Store store = host.notes();
+		background.execute(new Runnable() {
+			@Override
+			public void run() {
+				final StringBuilder say = new StringBuilder();
+				boolean saved = false;
+				try {
+					GameNotes before = GameNotes.read(store.file());
+					GameNotes after = change.make(before, say);
+					if (after != before) {
+						store.write(after.toBytes());
+						saved = true;
+					}
+				} catch (Exception e) {
+					com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.change", e);
+					say.setLength(0);
+					say.append("your notes could not be changed: ").append(e.getMessage());
+				}
+				final boolean show = saved;
+				main.execute(new Runnable() {
+					@Override
+					public void run() {
+						walk.tell(say.toString());
+						if (on && show) {
+							reload();
+						}
+					}
+				});
+			}
+		});
+	}
+
+	private void reload() {
+		File area = loading != null ? loading : shownArea;
+		String room = loading != null ? loadingRoom : null;
+		if (area != null) {
+			dropLoad();
+			load(area, room);
+		}
+	}
+
+	/** @return null when the room is not on the map, after saying so */
+	private String known(final String room) {
+		String id = room != null ? room : lastRoom;
+		if (id == null) {
+			walk.tell("the game has not said which room you are in. Take a step first.");
+		} else if (installed.areaFileOf(id) == null) {
+			walk.tell("room " + id + " is not on the game's map.");
+		} else {
+			return id;
+		}
+		return null;
+	}
+
+	/** @param room null for the one the player is in. @param text empty to remove the note */
+	void note(final String room, final String text) {
+		// A room gone from the game's map must not keep its note for ever.
+		final String id = room != null && text.length() == 0 ? room : known(room);
+		if (id == null) {
+			return;
+		}
+		change(new Change() {
+			@Override
+			public GameNotes make(final GameNotes mine, final StringBuilder say) {
+				String old = mine.notes.get(id);
+				if (text.equals(old != null ? old : "")) {
+					say.append(old == null ? "room " + id + " has no note." : "the note is as it was.");
+					return mine;
+				}
+				say.append("note ").append(text.length() > 0 ? "saved" : "removed")
+						.append(" for room ").append(id).append('.');
+				return mine.withNote(id, text);
+			}
+		});
+	}
+
+	/** A way the game's file lacks or has wrong. @param walked found by {@code .map route} */
+	void addWay(final String from, final String command, final String to, final boolean walked) {
+		final String start = known(from);
+		final String end = start != null ? known(to) : null;
+		if (end == null) {
+			return;
+		}
+		final File here = installed.areaFileOf(start);
+		final File there = installed.areaFileOf(end);
+		change(new Change() {
+			@Override
+			public GameNotes make(final GameNotes mine, final StringBuilder say) throws IOException {
+				if (walked) {
+					for (MapExit exit : GameMapStore.loadArea(here).findTile(start).getExits()) {
+						if (end.equals(exit.getToId())) {
+							say.append("the game's map already has this way: ")
+									.append(exit.getCommand()).append('.');
+							return mine;
+						}
+					}
+				}
+				say.append("\"").append(command).append("\" now leads from room ").append(start)
+						.append(" to ").append(end).append('.');
+				return mine.withWay(new GameNotes.Way(start, command, end,
+						here.equals(there) ? "" : GameMapStore.areaName(there)));
+			}
+		});
+	}
+
+	/** @param args {@code <command> [from <id>]} */
+	void removeWay(final String args) {
+		final String here = lastRoom;
+		change(new Change() {
+			@Override
+			public GameNotes make(final GameNotes mine, final StringBuilder say) {
+				int at = args.toLowerCase(Locale.US).lastIndexOf(" from ");
+				String start = at > 0 ? args.substring(at + 6).trim() : "";
+				String command = at > 0 ? args.substring(0, at).trim() : args;
+				GameNotes after = mine.withoutWay(start, command);
+				if (after.ways.size() == mine.ways.size() && here != null) {
+					// "take boat from pier" is all command.
+					start = here;
+					command = args;
+					after = mine.withoutWay(start, command);
+				}
+				if (after.ways.size() == mine.ways.size()) {
+					say.append("you have added no way \"").append(args)
+							.append("\". .map game notes lists yours.");
+					return mine;
+				}
+				say.append("way \"").append(command).append("\" from room ").append(start)
+						.append(" removed.");
+				return after;
+			}
+		});
+	}
+
+	void listNotes() {
+		ask(new Ask() {
+			@Override
+			public Runnable answer(final GameRoutes all, final String from, final GameNotes mine) {
+				final StringBuilder sb = new StringBuilder("Mapper: your notes and ways on the game's map:");
+				for (java.util.Map.Entry<String, String> e : mine.notes.entrySet()) {
+					sb.append("\n  ").append(label(all, e.getKey())).append(": ")
+							.append(e.getValue().replace('\n', ' '));
+				}
+				for (GameNotes.Way way : mine.ways) {
+					sb.append("\n  ").append(label(all, way.from)).append(": \"")
+							.append(way.command).append("\" to ").append(label(all, way.to));
+				}
+				if (mine.notes.isEmpty() && mine.ways.isEmpty()) {
+					sb.append(" none.");
+				}
+				return new Runnable() {
+					@Override
+					public void run() {
+						host.note(sb.toString());
+					}
+				};
+			}
+		});
+	}
+
+	private static String label(final GameRoutes all, final String room) {
+		GameRoutes.Place p = all.place(room);
+		return room + " " + (p != null ? p.label() : "(not on the map any more)");
 	}
 
 	private boolean isRead(final File version) {
@@ -455,7 +657,7 @@ final class GameMap {
 		}
 		if (say) {
 			host.note("Mapper: showing the game's map (" + map.areas + " areas, " + map.rooms()
-					+ " rooms). It cannot be edited. .map game off goes back to your own map.");
+					+ " rooms). .map note and .map link add to it. .map game off goes back to your own map.");
 		}
 		String room = lastRoom != null ? lastRoom : host.recall(KEY_ROOM);
 		File area = map.areaFileOf(room);
@@ -472,6 +674,7 @@ final class GameMap {
 		}
 		loading = area;
 		final int mine = ++loads;
+		final File notes = host.notes().file();
 		background.execute(new Runnable() {
 			@Override
 			public void run() {
@@ -481,6 +684,7 @@ final class GameMap {
 				MudMap loaded = null;
 				try {
 					loaded = GameMapStore.loadArea(area);
+					readNotes(notes).applyTo(loaded);
 				} catch (Exception e) {
 					com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.load", e);
 				}
@@ -498,7 +702,7 @@ final class GameMap {
 									+ " .map game update downloads it again.");
 							return;
 						}
-						shownVersion = area.getParentFile();
+						shownArea = area;
 						if (loadingRoom != null) {
 							host.remember(KEY_ROOM, loadingRoom);
 						}
