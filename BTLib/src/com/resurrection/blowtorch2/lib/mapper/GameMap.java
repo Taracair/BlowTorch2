@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
@@ -24,12 +25,9 @@ final class GameMap {
 	static final String OFF = "off";
 	static final String ON = "on";
 
-	interface Host {
+	interface Host extends GameWalk.Host {
 		/** Where this world's map is kept, or null when there is no world. */
 		File worldDir();
-
-		/** @return false when the player has such lines turned off */
-		boolean note(String text);
 
 		/** The game map is about to replace the player's own. */
 		void entering();
@@ -75,6 +73,12 @@ final class GameMap {
 	private boolean showFetched;
 	/** An area could not be read, so the next download must not be skipped as unchanged. */
 	private boolean damaged;
+	private final GameWalk walk;
+	/** Read at the first search or route; about 34000 rooms in StickMUD. */
+	private volatile GameRoutes routes;
+	/** Only the newest route may answer. */
+	private int asks;
+	private boolean routeAsked;
 
 	GameMap(final Host host, final Fetcher fetcher, final Executor background,
 			final Executor network, final Executor main) {
@@ -83,6 +87,7 @@ final class GameMap {
 		this.background = background;
 		this.network = network;
 		this.main = main;
+		walk = new GameWalk(host);
 	}
 
 	boolean isOn() {
@@ -154,6 +159,10 @@ final class GameMap {
 		on = false;
 		showFetched = false;
 		shownVersion = null;
+		routes = null;
+		asks++;
+		routeAsked = false;
+		walk.clear();
 		dropLoad();
 		GameMapStore.release(this);
 	}
@@ -179,6 +188,7 @@ final class GameMap {
 	/** The player is in this room and the area on screen does not have it. */
 	void arrived(final String room) {
 		lastRoom = room;
+		walk.arrived(room);
 		if (on && installed != null) {
 			File area = installed.areaFileOf(room);
 			if (area != null) {
@@ -190,6 +200,7 @@ final class GameMap {
 	/** The player is in this room of the area on screen. */
 	void at(final String room) {
 		lastRoom = room;
+		walk.arrived(room);
 		if (loading == null) {
 			return;
 		}
@@ -211,6 +222,189 @@ final class GameMap {
 		}
 		load(area, room);
 		return true;
+	}
+
+	GameWalk walk() {
+		return walk;
+	}
+
+	/** Where the game says the player is; the map may be showing another room. */
+	String playerRoom() {
+		return lastRoom;
+	}
+
+	/** A new connection, or room numbers turned off: where the player is has to be said anew. */
+	void forgetPlayer() {
+		lastRoom = null;
+		asks++;
+		routeAsked = false;
+		walk.clear();
+	}
+
+	/** @return false when there was nothing to stop */
+	boolean stopWalk() {
+		boolean asked = routeAsked;
+		asks++;
+		routeAsked = false;
+		return walk.stop() || asked;
+	}
+
+	private interface Ask {
+		/** In the background. @return what to do with the answer */
+		Runnable answer(GameRoutes all, String from);
+	}
+
+	/** Find the way to a room anywhere in the game. @param go walk it, or only show it */
+	void route(final String query, final boolean go) {
+		if (lastRoom == null) {
+			walk.tell("the game has not said which room you are in. Take a step first.");
+			return;
+		}
+		final int mine = ++asks;
+		routeAsked = true;
+		ask(new Ask() {
+			@Override
+			public Runnable answer(final GameRoutes all, final String from) {
+				final boolean known = all.has(from);
+				final GameRoutes.Route r = all.route(from, query);
+				return new Runnable() {
+					@Override
+					public void run() {
+						if (mine == asks) {
+							routeAsked = false;
+							routed(r, known, from, query, go);
+						}
+					}
+				};
+			}
+		});
+	}
+
+	private void routed(final GameRoutes.Route r, final boolean known, final String from,
+			final String query, final boolean go) {
+		if (r == null) {
+			walk.tell("no room or area called \"" + query + "\" on the game's map.");
+			return;
+		}
+		// A walk has a command out at all times, and its room is the one to start from.
+		if (go && walk.whenStill(new Runnable() {
+			@Override
+			public void run() {
+				route(query, true);
+			}
+		})) {
+			return;
+		}
+		if (!from.equals(lastRoom)) {
+			route(query, go);
+		} else if (r.goal.steps == 0) {
+			walk.tell("you are at " + r.goal.label() + ".");
+		} else if (!known) {
+			walk.tell("the room you are in is not on the game's map.");
+		} else if (r.goal.steps < 0) {
+			walk.tell("the game's map has no way from here to " + r.goal.label() + " ("
+					+ r.goal.id + ").");
+		} else {
+			host.note(routeText(r, go));
+			if (go || !walk.isWalking()) {
+				walk.start(r, go);
+			}
+		}
+	}
+
+	private static String routeText(final GameRoutes.Route r, final boolean go) {
+		String head = r.goal.label() + " (" + r.goal.id + "), " + r.commands.size() + " steps";
+		if (go) {
+			return "Mapper: walking to " + head + ". .map stop ends it.";
+		}
+		StringBuilder sb = new StringBuilder("Mapper path to ").append(head).append(": ");
+		for (int i = 0; i < r.commands.size(); i++) {
+			sb.append(i > 0 ? "; " : "").append(r.commands.get(i));
+		}
+		return sb.toString();
+	}
+
+	void find(final String query) {
+		ask(new Ask() {
+			@Override
+			public Runnable answer(final GameRoutes all, final String from) {
+				final int most = 20;
+				List<GameRoutes.Place> found = all.find(from, query, most + 1);
+				final StringBuilder sb = new StringBuilder();
+				if (found.isEmpty()) {
+					sb.append("Mapper: no room or area called \"").append(query)
+							.append("\" on the game's map.");
+				} else {
+					sb.append("Mapper find \"").append(query).append("\", nearest first:");
+				}
+				for (int i = 0; i < found.size() && i < most; i++) {
+					GameRoutes.Place p = found.get(i);
+					sb.append("\n  ").append(p.id).append("  ").append(p.label()).append(", ")
+							.append(p.steps < 0 ? "no way known" : p.steps + " steps");
+				}
+				if (found.size() > most) {
+					sb.append("\n  …");
+				}
+				return new Runnable() {
+					@Override
+					public void run() {
+						host.note(sb.toString());
+					}
+				};
+			}
+		});
+	}
+
+	private void ask(final Ask question) {
+		final File version = installed.dir;
+		final String from = lastRoom;
+		if (!isRead(version)) {
+			// 2.8 s for StickMUD's map on a Pixel 9a (debug build).
+			host.note("Mapper: reading the whole map, this takes a few seconds the first time…");
+		}
+		background.execute(new Runnable() {
+			@Override
+			public void run() {
+				Runnable answer = null;
+				boolean broken = false;
+				try {
+					GameRoutes all = routes;
+					if (all == null || !version.equals(all.version)) {
+						all = GameRoutes.read(version);
+						routes = all;
+					}
+					answer = question.answer(all, from);
+				} catch (Exception e) {
+					broken = true;
+					com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.ask", e);
+				} catch (OutOfMemoryError e) {
+					com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.ask", e);
+				}
+				final Runnable done = answer;
+				final boolean unreadable = broken;
+				main.execute(new Runnable() {
+					@Override
+					public void run() {
+						if (!on) {
+							routes = null;
+						} else if (done != null) {
+							done.run();
+						} else if (unreadable) {
+							damaged = true;
+							walk.tell("a part of the game's map cannot be read."
+									+ " .map game update downloads it again.");
+						} else {
+							walk.tell("not enough memory to search the whole map.");
+						}
+					}
+				});
+			}
+		});
+	}
+
+	private boolean isRead(final File version) {
+		GameRoutes have = routes;
+		return have != null && version.equals(have.version);
 	}
 
 	/** @param asked by the player, so download when there is nothing yet */

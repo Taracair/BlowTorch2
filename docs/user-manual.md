@@ -4545,8 +4545,16 @@ in **Map → Maps**. Nothing is downloaded before you ask.
 - It shows the rooms you have not visited yet too.
 - It cannot be edited, and your own map is kept as it was. `.map game off`, or
   your map in **Map → Maps**, goes back to it. The choice is kept per world.
-- `.map find`, `.map goto` and `.map go` work inside the area on screen, not
-  across areas.
+- `.map find`, `.map path` and `.map go` work across the whole game. `.map go
+  market square` takes the nearest room of that name, `.map go city of tristeza`
+  the nearest room of that area, and `.map go 46870` that very room; `.map find`
+  lists the numbers, nearest first. **Nav → Find** in the map window does the same.
+- A walk goes one step at a time: the next command is sent when the game has
+  named the next room. It ends by itself when another room comes, or none within
+  8 seconds (a closed door, for example), and says how to go on. `.map stop`, or
+  **Nav → Stop walk**, ends it. The way ahead is blue on the map.
+- Only passages in the game's file are used. A ship or a portal that is not in it
+  is not a way: the map then says so.
 - On each connect BlowTorch asks whether the file has changed and downloads it
   again only then. `.map game update` asks now.
 - The marker needs the room numbers in `Room.Info` to be those of the map file.
@@ -4719,6 +4727,7 @@ Print the summary with `.map dirs`.
     `.map path <query>`                                                     Show path commands (no send)
     `.map goto <query>`                                                     Path; send only if **Auto-send path** is on (default off)
     `.map go <query|id>`                                                    Path and **always** send walk commands (tile long-press **Go there**)
+    `.map stop`                                                             End a walk on the game's own map
     `.map center`                                                           Center on current room
     `.map undo`                                                             Undo last graph change
     `.map dirs`                                                             Movement lexicon / grid offsets

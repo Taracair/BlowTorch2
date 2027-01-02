@@ -91,6 +91,9 @@ public class MapCommand extends SpecialCommand {
 		case "go":
 		case "walkto":
 			return doPath(c, mapper, rest, true, true);
+		case "stop":
+			note(c, mapper.stopWalk());
+			return null;
 		case "route":
 			if (rest.length() == 0) {
 				note(c, "Usage: .map route <command>  (sends it; when the room id changes,"
@@ -625,6 +628,10 @@ public class MapCommand extends SpecialCommand {
 			note(c, "Usage: .map find <query>");
 			return null;
 		}
+		if (mapper.isGameMap()) {
+			mapper.gameMapFind(query);
+			return null;
+		}
 		List<MapTile> hits = mapper.search(query);
 		if (hits.isEmpty()) {
 			note(c, "Mapper: no tiles matching \"" + query + "\".");
@@ -652,6 +659,10 @@ public class MapCommand extends SpecialCommand {
 		if (query.length() == 0) {
 			note(c, "Usage: .map " + (forceSend ? "go" : (gotoMode ? "goto" : "path"))
 					+ " <query|tileId>");
+			return null;
+		}
+		if (mapper.isGameMap()) {
+			mapper.gameMapRoute(query.trim(), forceSend || (gotoMode && mapper.isPathAutoSend()));
 			return null;
 		}
 		List<String> cmds = mapper.findPathToTile(query.trim());
@@ -1330,6 +1341,7 @@ public class MapCommand extends SpecialCommand {
 		sb.append("      (L-/L+ follow/return nests; create only in Edit mode)\n");
 		sb.append("  .map find|search <query> | .map path <query>\n");
 		sb.append("  .map goto <query>  (send if path_auto_send) | .map go <query|id> (always send)\n");
+		sb.append("  .map stop  (end a walk on the game's own map)\n");
 		sb.append("  .map title <text> | .map note|notes <text>\n");
 		sb.append("  .map title for <id> <text> | .map note for <id> <text>\n");
 		sb.append("      (<id> is the mapper tile id or the game room id)\n");

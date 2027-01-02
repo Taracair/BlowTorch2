@@ -1789,6 +1789,11 @@ public class MapperOverlayController
 			return;
 		}
 		String base = formatTitleBreadcrumb(map);
+		if (snapshotWalking) {
+			// First: two lines fit, and an area's name can take both.
+			titleView.setText(snapshotWalkStatus + "\n" + base);
+			return;
+		}
 		if (stickyStatus != null && stickyStatus.length() > 0) {
 			titleView.setText(base + "\n" + stickyStatus);
 		} else {
@@ -1816,6 +1821,11 @@ public class MapperOverlayController
 	private void pathToTile(MapTile tile) {
 		MudMap map = controller != null ? controller.getMap() : snapshotMap;
 		if (map == null || tile == null) {
+			return;
+		}
+		if (map.isReadOnly()) {
+			// The way may leave this area, and the area may not be the one the player is in.
+			host.runMapCommand("path " + tile.getId());
 			return;
 		}
 		String from = map.getCurrentTileId();
@@ -1861,6 +1871,11 @@ public class MapperOverlayController
 		if (map == null || tile == null) {
 			return;
 		}
+		if (map.isReadOnly()) {
+			// The way may leave this area, and the area may not be the one the player is in.
+			host.runMapCommand("go " + tile.getId());
+			return;
+		}
 		String from = map.getCurrentTileId();
 		List<String> path = MapPathfinder.findCommands(map, from, tile.getId());
 		List<String> tileIds = MapPathfinder.findTileIds(map, from, tile.getId());
@@ -1888,7 +1903,9 @@ public class MapperOverlayController
 						"Add level…", "Link to map…",
 						"Path to here", "Go there", "Change level", "Delete tile", "Center"
 				}
-				: new CharSequence[] {
+				: snapshotWalking ? new CharSequence[] {
+						"Set as Here", "Path to here", "Go there", "Center", "Stop walk"
+				} : new CharSequence[] {
 						"Set as Here", "Path to here", "Go there", "Center"
 				};
 		new AlertDialog.Builder(activity)
@@ -1912,6 +1929,9 @@ public class MapperOverlayController
 									mapperView.setCurrentTileId(tile.getId());
 									mapperView.centerOnTile(tile);
 								}
+								break;
+							case 4:
+								host.runMapCommand("stop");
 								break;
 							default:
 								break;
@@ -2125,6 +2145,47 @@ public class MapperOverlayController
 				.show();
 	}
 
+	/** Read at the first search in the whole game; the service has its own. */
+	private GameRoutes gameRoutes;
+
+	private MapperSearchDialog.Search gameSearch(final MudMap map) {
+		final java.io.File version = map.getSourceFile().getParentFile();
+		return new MapperSearchDialog.Search() {
+			@Override
+			public void find(final String query, final MapperSearchDialog.Found found) {
+				final GameRoutes have = gameRoutes != null && version.equals(gameRoutes.version)
+						? gameRoutes : null;
+				final String from = snapshotPlayerRoom;
+				new Thread("bt-map-search") {
+					@Override
+					public void run() {
+						GameRoutes all = have;
+						List<GameRoutes.Place> places = null;
+						try {
+							if (all == null) {
+								all = GameRoutes.read(version);
+							}
+							places = all.find(from, query, 200);
+						} catch (Exception e) {
+							android.util.Log.w("BlowTorch", "game map search failed", e);
+						} catch (OutOfMemoryError e) {
+							android.util.Log.w("BlowTorch", "game map search failed", e);
+						}
+						final GameRoutes read = all;
+						final List<GameRoutes.Place> result = places;
+						snapshotHandler.post(new Runnable() {
+							@Override
+							public void run() {
+								gameRoutes = read;
+								found.places(result);
+							}
+						});
+					}
+				}.start();
+			}
+		};
+	}
+
 	private void openSearch() {
 		pullSnapshotFromService();
 		MudMap map = controller != null ? controller.getMap() : snapshotMap;
@@ -2136,11 +2197,12 @@ public class MapperOverlayController
 			Toast.makeText(activity, "No map loaded", Toast.LENGTH_SHORT).show();
 			return;
 		}
-		new MapperSearchDialog(activity, map,
+		new MapperSearchDialog(activity, map, map.isReadOnly() ? gameSearch(map) : null,
 				new MapperSearchDialog.Callback() {
 					@Override
 					public void onGo(MapTile tile, List<String> path) {
-						if (tile != null && mapperView != null) {
+						if (tile != null && mapperView != null
+								&& snapshotMap != null && snapshotMap.findTile(tile.getId()) != null) {
 							selectedTileId = tile.getId();
 							mapperView.setSelectedTileId(tile.getId());
 							mapperView.centerOnTile(tile);
@@ -2422,7 +2484,8 @@ public class MapperOverlayController
 			@Override
 			public void run() {
 				MapperRadialMenu.showNav((ViewGroup) overlayRoot, radialListener(),
-						isRecordingNow(), isFollowNow(), isRecordingNow() || isTextCaptureNow());
+						isRecordingNow(), isFollowNow(), isRecordingNow() || isTextCaptureNow(),
+						snapshotWalking);
 			}
 		});
 	}
@@ -2610,6 +2673,8 @@ public class MapperOverlayController
 			runToolbarAction("center");
 		} else if (MapperRadialMenu.ACTION_CLOSE.equals(action)) {
 			// Title-bar ✕ closes the map; ignore legacy radial Close.
+		} else if (MapperRadialMenu.ACTION_STOP_WALK.equals(action)) {
+			host.runMapCommand("stop");
 		} else if (MapperRadialMenu.ACTION_GO_THERE.equals(action)) {
 			MapTile tile = selectedOrCurrentTile();
 			if (tile == null) {
@@ -3791,6 +3856,10 @@ public class MapperOverlayController
 	}
 
 	private String snapshotGameMap = GameMap.NONE;
+	private boolean snapshotWalking;
+	private String snapshotWalkStatus = "";
+	/** Where the player is, which the area on screen need not show. */
+	private String snapshotPlayerRoom;
 	/** File and floor of the game's map that {@link #mapperView} holds, or null. */
 	private String shownGameFloor;
 
@@ -3929,6 +3998,21 @@ public class MapperOverlayController
 			snapshotMap = loaded.map;
 			gameAreaPending = false;
 			snapshotGameMap = root.optString("gameMap", GameMap.NONE);
+			snapshotPlayerRoom = root.optString("gameRoom", "");
+			snapshotWalking = root.optBoolean("walking", false);
+			String walk = root.optString("walkStatus", "");
+			if (!walk.equals(snapshotWalkStatus)) {
+				snapshotWalkStatus = walk;
+				setStickyStatus(walk);
+			}
+			if (mapperView != null && loaded.map.isReadOnly()) {
+				List<String> route = new ArrayList<String>();
+				org.json.JSONArray ahead = root.optJSONArray("route");
+				for (int i = 0; ahead != null && i < ahead.length(); i++) {
+					route.add(ahead.optString(i));
+				}
+				mapperView.setPathHighlight(route);
+			}
 			// Now the world is known, so a deferred restore can finally run.
 			restoreVisibility();
 			restoreFloatGeometry();

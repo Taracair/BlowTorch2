@@ -152,6 +152,9 @@ public class GameMapTest {
 		boolean echo = true;
 		boolean newVersion;
 		int fetches;
+		final List<String> sent = new ArrayList<String>();
+		Runnable timer;
+		int changes;
 		String failure;
 
 		World() throws IOException {
@@ -208,6 +211,26 @@ public class GameMapTest {
 				notes.add(text);
 			}
 			return echo;
+		}
+
+		@Override
+		public void send(final String command) {
+			sent.add(command);
+		}
+
+		@Override
+		public void changed() {
+			changes++;
+		}
+
+		@Override
+		public void later(final Runnable r, final long ms) {
+			timer = r;
+		}
+
+		@Override
+		public void notLater(final Runnable r) {
+			timer = null;
 		}
 
 		@Override
@@ -470,6 +493,210 @@ public class GameMapTest {
 		assertEquals("58829", w.here());
 	}
 
+	/** In the academy's office with the game's map on. */
+	private World inTheOffice() throws Exception {
+		World w = new World();
+		w.mapper.onGmcpClientMap(CLIENT_MAP);
+		w.room("58856");
+		w.mapper.gameMapCommand("");
+		w.here();
+		return w;
+	}
+
+	private static List<String> list(final String... s) {
+		return java.util.Arrays.asList(s);
+	}
+
+	@Test
+	public void goWalksToAnotherAreaOneConfirmedStepAtATime() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("market square", true);
+		w.here();
+		assertEquals(list("out"), w.sent);
+		// The same room again, as after "look", is no answer.
+		w.room("58856");
+		assertEquals(list("out"), w.sent);
+		w.room("58829");
+		assertEquals(list("out", "west"), w.sent);
+		w.room("46870");
+		assertEquals("46870", w.here());
+		assertEquals(list("out", "west"), w.sent);
+		assertFalse(w.mapper.gameMap().walk().isWalking());
+		assertNull(w.timer);
+		assertTrue(w.lastNote(), w.lastNote().contains("you are at Market Square — City of Tristeza"));
+	}
+
+	@Test
+	public void goStartsFromThePlayerNotFromTheAreaLookedAt() throws Exception {
+		World w = inTheOffice();
+		assertNull(w.mapper.gameMapCommand("room 46870"));
+		assertEquals("46870", w.here());
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertEquals(list("out"), w.sent);
+	}
+
+	@Test
+	public void noAnswerEndsTheWalk() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.room("58829");
+		w.timer.run();
+		assertTrue(w.lastNote(), w.lastNote().contains("after 1 of 2 steps"));
+		assertTrue(w.lastNote(), w.lastNote().contains(".map go 46870"));
+		w.room("46870");
+		assertEquals(list("out", "west"), w.sent);
+	}
+
+	@Test
+	public void anotherRoomOrStopEndsTheWalk() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.room("7");
+		w.room("58829");
+		w.here();
+		assertEquals(list("out"), w.sent);
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		assertEquals(list("out", "west"), w.sent);
+		assertNull(w.mapper.stopWalk());
+		w.room("46870");
+		assertFalse(w.mapper.gameMap().walk().isWalking());
+		assertNotNull(w.mapper.stopWalk());
+	}
+
+	@Test
+	public void aNewGoalWaitsForTheStepAlreadySent() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertEquals(list("out"), w.sent);
+		w.room("58829");
+		w.here();
+		assertEquals(list("out", "north"), w.sent);
+		// The same after a stop, here with the door closed.
+		assertNull(w.mapper.stopWalk());
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		assertEquals(2, w.sent.size());
+		w.timer.run();
+		w.here();
+		assertEquals(list("out", "north", "west"), w.sent);
+	}
+
+	@Test
+	public void stopAlsoEndsALookupAndAWaitingGoal() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		assertEquals("Mapper: walk stopped.", w.mapper.stopWalk());
+		w.here();
+		assertTrue(w.sent.isEmpty());
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertEquals("Mapper: walk stopped.", w.mapper.stopWalk());
+		w.room("58829");
+		w.here();
+		assertEquals(list("out"), w.sent);
+	}
+
+	@Test
+	public void pathAndFindLeaveAWalkAlone() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.mapper.gameMapFind("hall");
+		w.here();
+		w.mapper.gameMapRoute("58830", false);
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().endsWith("2 steps: out; north"));
+		w.room("58829");
+		assertEquals(list("out", "west"), w.sent);
+	}
+
+	@Test
+	public void aNewConnectionDoesNotGoOnWalking() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.forgetPlayerRoom();
+		w.mapper.gameMapRoute("46870", true);
+		assertTrue(w.lastNote(), w.lastNote().contains("has not said which room"));
+		w.room("58829");
+		w.here();
+		assertEquals(list("out"), w.sent);
+	}
+
+	@Test
+	public void withoutGameWindowLinesTheMapSaysWhyNot() throws Exception {
+		World w = inTheOffice();
+		w.echo = false;
+		w.mapper.gameMapRoute("nowhere", true);
+		w.here();
+		assertTrue(w.mapper.gameMap().walk().shown().status.contains("no way from here"));
+	}
+
+	@Test
+	public void leavingTheGameMapEndsTheWalk() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.gameMapCommand("off");
+		w.room("58829");
+		w.here();
+		assertEquals(list("out"), w.sent);
+		assertNull(w.timer);
+	}
+
+	@Test
+	public void pathOnlyShowsTheWay() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("city of tristeza", false);
+		w.here();
+		assertTrue(w.sent.isEmpty());
+		assertTrue(w.lastNote(), w.lastNote().endsWith("2 steps: out; west"));
+		assertEquals(list("58856", "58829", "46870"), w.mapper.gameMap().walk().shown().ahead);
+		w.room("58829");
+		assertEquals(list("58829", "46870"), w.mapper.gameMap().walk().shown().ahead);
+		w.room("58830");
+		assertTrue(w.mapper.gameMap().walk().shown().ahead.isEmpty());
+		assertTrue(w.sent.isEmpty());
+	}
+
+	@Test
+	public void findListsTheNearestFirst() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapFind("r");
+		w.here();
+		String note = w.lastNote();
+		assertTrue(note, note.indexOf("58856") < note.indexOf("58829"));
+		assertTrue(note, note.indexOf("58829") < note.indexOf("46870"));
+		assertTrue(note, note.contains("46870  Market Square — City of Tristeza, 2 steps"));
+		w.mapper.gameMapFind("nowhere");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("no way known"));
+		w.mapper.gameMapRoute("nowhere", true);
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("no way from here"));
+		w.mapper.gameMapRoute("nothing like it", true);
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("no room or area"));
+		assertTrue(w.sent.isEmpty());
+	}
+
+	@Test
+	public void anExitNameThatWouldRunAClientCommandIsNotAWay() throws Exception {
+		for (String name : new String[] { ".disconnect", "west;.disconnect", "/os.exit()" }) {
+			GameMapStore.Installed map = GameMapStore.install(tmp.newFolder(), xml(
+					XML.replace("direction=\"west\"", "direction=\"" + name + "\"")), URL, "");
+			assertEquals(-1, GameRoutes.read(map.dir).route("58829", "46870").goal.steps);
+		}
+	}
+
 	/** Runs only with MMP_FILE set to a downloaded map.xml. */
 	@Test
 	public void aWholeGameMap() throws Exception {
@@ -490,5 +717,27 @@ public class GameMapTest {
 		System.out.println("whole map: areas=" + map.areas + " rooms=" + rooms + " install ms="
 				+ (t1 - t0) / 1000000 + " bytes on disk=" + bytes);
 		assertEquals(map.rooms(), rooms);
+		GameRoutes all = GameRoutes.read(map.dir);
+		// Counted from the same file by a separate script.
+		GameRoutes.Place far = farthest(all.find("46870", "e", Integer.MAX_VALUE));
+		assertEquals(518, far.steps);
+		for (String to : new String[] { "58856", far.id }) {
+			GameRoutes.Route route = all.route("46870", to);
+			String at = "46870";
+			for (int i = 0; i < route.commands.size(); i++) {
+				MapTile room = GameMapStore.loadArea(map.areaFileOf(at)).findTile(at);
+				at = exit(room, route.commands.get(i)).getToId();
+				assertEquals(route.rooms.get(i + 1), at);
+			}
+			assertEquals(to, at);
+		}
+	}
+
+	private static GameRoutes.Place farthest(final List<GameRoutes.Place> places) {
+		GameRoutes.Place far = places.get(0);
+		for (GameRoutes.Place p : places) {
+			far = p.steps > far.steps ? p : far;
+		}
+		return far;
 	}
 }

@@ -42,6 +42,7 @@ public final class MapperRadialMenu {
 	// Nav
 	public static final String ACTION_GO_THERE = "gothere";
 	public static final String ACTION_PATH_TO = "pathto";
+	public static final String ACTION_STOP_WALK = "stopwalk";
 	public static final String ACTION_FIND = "find";
 	public static final String ACTION_CENTER = "center";
 	public static final String ACTION_FOLLOW = "follow";
@@ -108,12 +109,14 @@ public final class MapperRadialMenu {
 
 	/** {@code showName}: Record is on, or rooms come from the game text. */
 	public static void showNav(ViewGroup parent, Listener listener,
-			boolean recording, boolean follow, boolean showName) {
+			boolean recording, boolean follow, boolean showName, boolean walking) {
+		Item go = walking ? new Item(ACTION_STOP_WALK, "Stop walk")
+				: new Item(ACTION_GO_THERE, "Go there");
 		Item[] items;
 		if (showName) {
 			items = new Item[] {
 					new Item(ACTION_PATH_TO, "Path to"),
-					new Item(ACTION_GO_THERE, "Go there"),
+					go,
 					new Item(ACTION_FIND, "Find"),
 					new Item(ACTION_CENTER, "Center"),
 					new Item(ACTION_FOLLOW, "Follow", follow ? "on" : "off"),
@@ -123,7 +126,7 @@ public final class MapperRadialMenu {
 		} else {
 			items = new Item[] {
 					new Item(ACTION_PATH_TO, "Path to"),
-					new Item(ACTION_GO_THERE, "Go there"),
+					go,
 					new Item(ACTION_FIND, "Find"),
 					new Item(ACTION_CENTER, "Center"),
 					new Item(ACTION_FOLLOW, "Follow", follow ? "on" : "off"),

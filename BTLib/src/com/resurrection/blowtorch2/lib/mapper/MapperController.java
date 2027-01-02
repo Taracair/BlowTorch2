@@ -2093,6 +2093,9 @@ public class MapperController {
 
 	public void setUseGmcp(final boolean use) {
 		mUseGmcp = use;
+		if (!use) {
+			forgetPlayerRoom();
+		}
 		persistMapperOption("mapper_use_gmcp", Boolean.toString(mUseGmcp));
 		notifyChanged();
 	}
@@ -2180,6 +2183,9 @@ public class MapperController {
 
 	public boolean toggleUseGmcp() {
 		mUseGmcp = !mUseGmcp;
+		if (!mUseGmcp) {
+			forgetPlayerRoom();
+		}
 		persistMapperOption("mapper_use_gmcp", Boolean.toString(mUseGmcp));
 		notifyChanged();
 		return mUseGmcp;
@@ -2981,6 +2987,43 @@ public class MapperController {
 		}
 	}
 
+	/** What the overlay needs to know of the game's map besides the area on screen. */
+	public void describeGameMap(final JSONObject root) throws JSONException {
+		root.put("gameMap", gameMapState());
+		if (isGameMap()) {
+			GameWalk.Shown walk = mGameMap.walk().shown();
+			root.put("gameRoom", mGameMap.playerRoom());
+			root.put("walking", walk.walking);
+			root.put("walkStatus", walk.status);
+			root.put("route", new org.json.JSONArray(walk.ahead));
+		}
+	}
+
+	/** {@code .map go}, {@code goto} and {@code path} on the game's map. */
+	public void gameMapRoute(final String query, final boolean go) {
+		mGameMap.route(query, go);
+	}
+
+	public void gameMapFind(final String query) {
+		mGameMap.find(query);
+	}
+
+	/** @return a line for the player, or null when the walk says it itself */
+	public String stopWalk() {
+		boolean walking = isGameMap() && mGameMap.walk().isWalking();
+		if (!isGameMap() || !mGameMap.stopWalk()) {
+			return "Mapper: no walk to stop.";
+		}
+		return walking ? null : "Mapper: walk stopped.";
+	}
+
+	/** Room numbers start anew, or stop coming. */
+	public void forgetPlayerRoom() {
+		if (mGameMap != null) {
+			mGameMap.forgetPlayer();
+		}
+	}
+
 	/** {@code .map game [on|off|update|room <id>]}. @return a line for the player, or null */
 	public String gameMapCommand(final String arg) {
 		if (mGameMap == null) {
@@ -3105,6 +3148,30 @@ public class MapperController {
 			public boolean note(final String text) {
 				postNote(text);
 				return mEchoWindow;
+			}
+
+			@Override
+			public void send(final String command) {
+				android.os.Handler h = mConnection.getHandler();
+				if (h != null) {
+					h.sendMessage(h.obtainMessage(Connection.MESSAGE_SENDDATA_STRING,
+							com.resurrection.blowtorch2.lib.responder.GameText.script(command)));
+				}
+			}
+
+			@Override
+			public void changed() {
+				notifyChanged();
+			}
+
+			@Override
+			public void later(final Runnable r, final long ms) {
+				mAutosaveHandler.postDelayed(r, ms);
+			}
+
+			@Override
+			public void notLater(final Runnable r) {
+				mAutosaveHandler.removeCallbacks(r);
 			}
 
 			@Override

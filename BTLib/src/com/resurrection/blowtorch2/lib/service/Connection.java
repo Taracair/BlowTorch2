@@ -987,6 +987,9 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 				}
 				mReconnect.onConnected();
 				mIsConnected = true;
+				if (mMapper != null) {
+					mMapper.forgetPlayerRoom();
+				}
 				mConnectedAtElapsed = SystemClock.elapsedRealtime();
 				clearStartupInProgress();
 				mService.showConnectionNotification(mDisplay, mHost, mPort);
@@ -9465,7 +9468,7 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 		}
 		try {
 			org.json.JSONObject root = MapStore.snapshotJson(mMapper.getMap());
-			root.put("gameMap", mMapper.gameMapState());
+			mMapper.describeGameMap(root);
 			root.put("recording", mMapper.isRecording());
 			root.put("follow", mMapper.isFollowPlayer());
 			root.put("preferFloat", mMapper.isPreferFloat());

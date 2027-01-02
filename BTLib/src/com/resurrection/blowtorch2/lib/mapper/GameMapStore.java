@@ -96,7 +96,7 @@ final class GameMapStore {
 		}
 	}
 
-	private static File areaFile(final File dir, final int n) {
+	static File areaFile(final File dir, final int n) {
 		return new File(dir, "area-" + n + ".txt.gz");
 	}
 
@@ -192,10 +192,14 @@ final class GameMapStore {
 		return sb.toString();
 	}
 
+	static BufferedReader areaReader(final File file) throws IOException {
+		return new BufferedReader(new InputStreamReader(
+				new GZIPInputStream(new FileInputStream(file), 16384), UTF8), 16384);
+	}
+
 	/** One area, marked read-only by its source file. */
 	static MudMap loadArea(final File file) throws IOException {
-		BufferedReader r = new BufferedReader(new InputStreamReader(
-				new GZIPInputStream(new FileInputStream(file), 16384), UTF8), 16384);
+		BufferedReader r = areaReader(file);
 		try {
 			MudMap map = new MudMap("game-area", r.readLine());
 			map.setSourceFile(file);

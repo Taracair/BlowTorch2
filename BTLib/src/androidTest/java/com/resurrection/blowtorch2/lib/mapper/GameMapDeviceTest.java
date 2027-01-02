@@ -60,6 +60,14 @@ public class GameMapDeviceTest {
 		t = lap("install " + map.rooms() + " rooms", t);
 		map = GameMapStore.open(world);
 		t = lap("open index", t);
+		GameRoutes all = GameRoutes.read(map.dir);
+		t = lap("read all rooms for routes", t);
+		all = GameRoutes.read(map.dir);
+		t = lap("read them again", t);
+		lap("route of " + all.route("46870", "58856").commands.size() + " steps", t);
+		t = System.nanoTime();
+		all.find("46870", "nothing like it", 20);
+		t = lap("search that finds nothing", t);
 		File biggest = null;
 		for (File f : map.dir.listFiles()) {
 			if (f.getName().startsWith("area-") && (biggest == null || f.length() > biggest.length())) {

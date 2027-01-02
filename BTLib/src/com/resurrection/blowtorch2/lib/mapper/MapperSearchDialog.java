@@ -36,7 +36,18 @@ public class MapperSearchDialog extends Dialog {
 		void onGo(MapTile tile, List<String> path);
 	}
 
+	/** Searches more than the map on screen, which takes a moment. */
+	interface Search {
+		void find(String query, Found found);
+	}
+
+	interface Found {
+		/** @param places null when the map could not be read */
+		void places(List<GameRoutes.Place> places);
+	}
+
 	private final MudMap map;
+	private final Search search;
 	private final Callback callback;
 	private EditText queryEdit;
 	private ListView resultsList;
@@ -45,12 +56,14 @@ public class MapperSearchDialog extends Dialog {
 
 	public MapperSearchDialog(Context context, MapperController controller,
 			Callback callback) {
-		this(context, controller != null ? controller.getMap() : null, callback);
+		this(context, controller != null ? controller.getMap() : null, null, callback);
 	}
 
-	public MapperSearchDialog(Context context, MudMap map, Callback callback) {
+	/** @param search null to look only in {@code map} */
+	MapperSearchDialog(Context context, MudMap map, Search search, Callback callback) {
 		super(context, EditorDialogChrome.fullScreenTheme());
 		this.map = map;
+		this.search = search;
 		this.callback = callback;
 	}
 
@@ -87,7 +100,7 @@ public class MapperSearchDialog extends Dialog {
 		searchStrip.setPadding(stripPad, stripPad, stripPad, dip(getContext(), 2));
 
 		queryEdit = new EditText(getContext());
-		queryEdit.setHint("Title or notes");
+		queryEdit.setHint(search != null ? "Room or area, in the whole game" : "Title or notes");
 		queryEdit.setSingleLine(true);
 		queryEdit.setMinHeight(dip(getContext(), 42));
 		queryEdit.setBackgroundResource(R.drawable.editor_search_field_bg);
@@ -168,6 +181,10 @@ public class MapperSearchDialog extends Dialog {
 	private void doSearch() {
 		String q = queryEdit.getText() != null
 				? queryEdit.getText().toString().trim() : "";
+		if (search != null) {
+			searchGame(q);
+			return;
+		}
 		results = searchMap(map, q);
 		selected = results.isEmpty() ? null : results.get(0);
 		List<String> labels = new ArrayList<String>();
@@ -180,6 +197,42 @@ public class MapperSearchDialog extends Dialog {
 			}
 			labels.add(title + (notes.length() > 0 ? " — " + notes : ""));
 		}
+		show(labels);
+	}
+
+	private void searchGame(final String q) {
+		if (q.length() == 0) {
+			Toast.makeText(getContext(), "Type a part of the name", Toast.LENGTH_SHORT).show();
+			return;
+		}
+		Toast.makeText(getContext(), "Searching the whole game…", Toast.LENGTH_SHORT).show();
+		search.find(q, new Found() {
+			@Override
+			public void places(List<GameRoutes.Place> places) {
+				if (!isShowing()) {
+					return;
+				}
+				if (places == null) {
+					Toast.makeText(getContext(), "The game's map cannot be read",
+							Toast.LENGTH_SHORT).show();
+					return;
+				}
+				results = new ArrayList<MapTile>();
+				List<String> labels = new ArrayList<String>();
+				for (GameRoutes.Place p : places) {
+					MapTile tile = new MapTile(p.id, null, 0, 0);
+					tile.setTitle(p.title);
+					results.add(tile);
+					labels.add(p.label() + "\n" + p.id + ", " + (p.steps < 0 ? "no way known"
+							: p.steps + " steps"));
+				}
+				selected = results.isEmpty() ? null : results.get(0);
+				show(labels);
+			}
+		});
+	}
+
+	private void show(List<String> labels) {
 		resultsList.setAdapter(new ArrayAdapter<String>(
 				getContext(), android.R.layout.simple_list_item_1, labels) {
 			@Override
