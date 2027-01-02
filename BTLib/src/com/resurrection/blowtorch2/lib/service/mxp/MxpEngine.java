@@ -21,7 +21,8 @@ public final class MxpEngine {
 
 	private static final byte ESC = 0x1B;
 	private static final byte BEL = 0x07;
-	private static final int MAX_TAG = 4096;
+	/** Quoted values included. */
+	private static final int MAX_TAG = 16384;
 	private static final int MAX_ENTITY = 80;
 	private static final int MAX_CSI = 96;
 	private static final int MAX_CUSTOM_DEPTH = 8;
@@ -116,7 +117,6 @@ public final class MxpEngine {
 	private int collectKind; // 0 none, 1 tag, 2 entity, 3 csi, 4 comment, 5 osc
 	private final StringBuilder collect = new StringBuilder();
 	private boolean csiStarted;
-	private char tagQuote;
 	private int customDepth;
 
 	public void setListener(final Listener listener) {
@@ -254,7 +254,6 @@ public final class MxpEngine {
 					emitAscii(collect.toString());
 					collectKind = 0;
 					collect.setLength(0);
-					tagQuote = 0;
 					if (b == '\n') {
 						handleNewline();
 						i++;
@@ -263,25 +262,10 @@ public final class MxpEngine {
 					i = handleEsc(input, i);
 					continue;
 				}
-				if (tagQuote != 0) {
-					collect.append(ch);
-					if (ch == tagQuote) {
-						tagQuote = 0;
-					}
-					i++;
-					continue;
-				}
-				if (ch == '\'' || ch == '"') {
-					tagQuote = ch;
-					collect.append(ch);
-					i++;
-					continue;
-				}
-				if (b == '>') {
+				if (b == '>' && !MxpTag.quoteOpen(collect.toString())) {
 					String inner = collect.toString();
 					collectKind = 0;
 					collect.setLength(0);
-					tagQuote = 0;
 					handleTagString(inner);
 					i++;
 					continue;
@@ -291,7 +275,6 @@ public final class MxpEngine {
 					emitAscii(collect.toString());
 					collectKind = 0;
 					collect.setLength(0);
-					tagQuote = 0;
 					i++;
 					continue;
 				}
@@ -417,7 +400,6 @@ public final class MxpEngine {
 				}
 				collectKind = 1;
 				collect.setLength(0);
-				tagQuote = 0;
 				i++;
 				continue;
 			}
@@ -860,7 +842,14 @@ public final class MxpEngine {
 		return fg;
 	}
 
+	/** A link holds no other link, so one still open lost its end: show what it has kept back. */
+	private void closeOpenLink() {
+		closeNamed("send");
+		closeNamed("a");
+	}
+
 	private void openSend(final MxpTag tag) {
+		closeOpenLink();
 		OpenElem el = OpenElem.capture("send");
 		el.href = tag.attrOrPos("href", 0);
 		if (el.href == null) {
@@ -873,6 +862,7 @@ public final class MxpEngine {
 	}
 
 	private void openAnchor(final MxpTag tag) {
+		closeOpenLink();
 		OpenElem el = OpenElem.capture("a");
 		el.href = tag.attrOrPos("href", 0);
 		el.hint = tag.attr("hint");
@@ -1477,24 +1467,9 @@ public final class MxpEngine {
 			if (lt < 0) {
 				break;
 			}
-			char quote = 0;
-			int gt = -1;
-			for (int j = lt + 1; j < def.length(); j++) {
-				char c = def.charAt(j);
-				if (quote != 0) {
-					if (c == quote) {
-						quote = 0;
-					}
-					continue;
-				}
-				if (c == '\'' || c == '"') {
-					quote = c;
-					continue;
-				}
-				if (c == '>') {
-					gt = j;
-					break;
-				}
+			int gt = def.indexOf('>', lt);
+			while (gt >= 0 && MxpTag.quoteOpen(def.substring(lt + 1, gt))) {
+				gt = def.indexOf('>', gt + 1);
 			}
 			if (gt < 0) {
 				break;

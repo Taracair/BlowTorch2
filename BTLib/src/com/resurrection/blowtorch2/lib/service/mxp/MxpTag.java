@@ -105,7 +105,7 @@ public final class MxpTag {
 		LinkedHashMap<String, String> named = new LinkedHashMap<String, String>();
 		ArrayList<String> positional = new ArrayList<String>();
 		ArrayList<String> flags = new ArrayList<String>();
-		if (!parseArgs(rest, named, positional, flags)) {
+		if (!parseArgs(rest, definition, named, positional, flags)) {
 			return null;
 		}
 		if (flagsContains(flags, "empty")) {
@@ -114,11 +114,27 @@ public final class MxpTag {
 		return new MxpTag(name, closing, definition, empty, named, positional, flags);
 	}
 
+	/** @return true when a {@code >} after this text is still inside a quoted value */
+	static boolean quoteOpen(final String inner) {
+		if (inner.indexOf('"') < 0 && inner.indexOf('\'') < 0) {
+			return false;
+		}
+		String s = inner.trim();
+		int i = 0;
+		while (i < s.length() && !isSpace(s.charAt(i)) && s.charAt(i) != '=') {
+			i++;
+		}
+		return !parseArgs(s.substring(i).trim(), s.startsWith("!"),
+				new LinkedHashMap<String, String>(),
+				new ArrayList<String>(), new ArrayList<String>());
+	}
+
 	public String canonical() {
 		return name.toLowerCase(Locale.US);
 	}
 
-	private static boolean parseArgs(final String rest,
+	/** @return false when a quoted value does not end */
+	private static boolean parseArgs(final String rest, final boolean definition,
 			final LinkedHashMap<String, String> named,
 			final ArrayList<String> positional,
 			final ArrayList<String> flags) {
@@ -134,11 +150,15 @@ public final class MxpTag {
 			char c = rest.charAt(i);
 			if (c == '\'' || c == '"') {
 				String quoted = readQuoted(rest, i);
-				if (quoted == null) {
+				if (quoted != null) {
+					positional.add(unquote(quoted));
+					i += quoted.length();
+				} else if (definition || named.isEmpty()) {
 					return false;
+				} else {
+					// What is left of a value cut at a quote inside it: "EXAMINE "Rock" 'n roll".
+					i++;
 				}
-				positional.add(unquote(quoted));
-				i += quoted.length();
 				continue;
 			}
 			if (!isNameStart(c)) {
@@ -191,7 +211,12 @@ public final class MxpTag {
 			} else if (isBareFlag(word)) {
 				flags.add(word.toLowerCase(Locale.US));
 			} else {
-				positional.add(word);
+				// An apostrophe inside a word (JOE'S) does not open a value.
+				i = start + word.length();
+				while (i < n && !isSpace(rest.charAt(i))) {
+					i++;
+				}
+				positional.add(rest.substring(start, i));
 			}
 		}
 		return true;
@@ -216,16 +241,37 @@ public final class MxpTag {
 		return false;
 	}
 
+	/**
+	 * StickMUD puts names with quotes in them into quoted values as they are:
+	 * {@code hint="EXAMINE Bear: "EAT AT JOE'S""}. So the value ends at a quote with
+	 * a space, the next attribute, a flag or nothing after it, and at any quote only without one.
+	 */
 	private static String readQuoted(final String s, final int start) {
 		char q = s.charAt(start);
-		int i = start + 1;
-		while (i < s.length()) {
+		int first = -1;
+		for (int i = start + 1; i < s.length(); i++) {
 			if (s.charAt(i) == q) {
-				return s.substring(start, i + 1);
+				if (endsValue(s, i + 1)) {
+					return s.substring(start, i + 1);
+				}
+				if (first < 0) {
+					first = i;
+				}
 			}
+		}
+		return first < 0 ? null : s.substring(start, first + 1);
+	}
+
+	private static boolean endsValue(final String s, final int after) {
+		if (after >= s.length() || isSpace(s.charAt(after))) {
+			return true;
+		}
+		int i = after;
+		while (i < s.length() && isNameChar(s.charAt(i))) {
 			i++;
 		}
-		return null;
+		return i > after && (i < s.length() && s.charAt(i) == '='
+				|| isBareFlag(s.substring(after, i)));
 	}
 
 	private static String unquote(final String quoted) {

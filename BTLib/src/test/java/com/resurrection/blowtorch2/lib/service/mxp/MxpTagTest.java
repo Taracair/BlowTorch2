@@ -54,4 +54,41 @@ public class MxpTagTest {
 		assertEquals("501", t.attrOrPos("value", 1));
 		assertTrue(t.hasFlag("publish"));
 	}
+
+	@Test
+	public void aQuotedValueMayHoldQuotes() {
+		MxpTag t = MxpTag.parse("send href=\"examine 8c\" hint=\"EXAMINE Bear: \"EAT AT JOE'S\"\"");
+		assertEquals("examine 8c", t.attr("href"));
+		assertEquals("EXAMINE Bear: \"EAT AT JOE'S\"", t.attr("hint"));
+		assertEquals("buy Joe's pie", MxpTag.parse("send href='buy Joe's pie' hint='x'").attr("href"));
+		t = MxpTag.parse("send href=\"a\"hint=\"b\"");
+		assertEquals("a", t.attr("href"));
+		assertEquals("b", t.attr("hint"));
+		t = MxpTag.parse("!ELEMENT x \"<b>\"EMPTY");
+		assertEquals("<b>", t.positional.get(1));
+		assertTrue(t.empty);
+	}
+
+	@Test
+	public void aValueCutAtAnInnerQuoteKeepsTheLink() {
+		String rock = "send href=\"x\" hint=\"EXAMINE \"Rock\" 'n roll poster\"";
+		assertFalse(MxpTag.quoteOpen(rock));
+		assertEquals("x", MxpTag.parse(rock).attr("href"));
+		MxpTag t = MxpTag.parse("send href=\"x\" hint=\"a\"prompt expire=\"z\"");
+		assertTrue(t.hasFlag("prompt"));
+		assertEquals("z", t.attr("expire"));
+		t = MxpTag.parse("!EL rn \"<b>\"OPEN FLAG=\"RoomName\"");
+		assertTrue(t.hasFlag("open"));
+		assertEquals("RoomName", t.attr("flag"));
+	}
+
+	@Test
+	public void aTagEndsOutsideItsQuotes() {
+		assertTrue(MxpTag.quoteOpen("!ELEMENT Ex \"<send EXPIRE='Exits'"));
+		assertFalse(MxpTag.quoteOpen("!ELEMENT Ex \"<send EXPIRE='Exits'>\""));
+		assertTrue(MxpTag.quoteOpen("send href=\"say a"));
+		assertFalse(MxpTag.quoteOpen("send hint=\"A sign \"a b\" c'd\""));
+		assertFalse(MxpTag.quoteOpen("Bob's sword"));
+		assertFalse(MxpTag.quoteOpen("/send"));
+	}
 }

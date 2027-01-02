@@ -60,6 +60,33 @@ public class MxpEngineTest {
 		assertTrue(out.contains("\u001B[39;49m"));
 	}
 
+	/** As StickMUD sent it on 2027-01-02: everything after it was hidden until a reconnect. */
+	@Test
+	public void quotesInsideAQuotedValueDoNotHideTheGame() {
+		String bear = "<send href=\"examine 8c09\" hint=\"EXAMINE Bear bearing a plaque: "
+				+ "\"EAT AT JOE'S\"\">Bear bearing a plaque: &quot;EAT AT JOE'S&quot;</send>"
+				+ ESC + "[0m\n<send href=\"examine 12c4\" hint=\"EXAMINE Vanost\">Vanost</send>\n"
+				+ "Court Hall\n";
+		String whole = utf(on(), bear);
+		assertTrue(whole, whole.contains("Bear bearing a plaque: \"EAT AT JOE'S\""));
+		assertTrue(whole, whole.contains("Vanost"));
+		assertTrue(whole, whole.endsWith("\nCourt Hall\n"));
+		assertFalse(whole, whole.contains("<send") || whole.contains("hint="));
+		for (int cut = 1; cut < bear.length(); cut++) {
+			MxpEngine e = on();
+			assertEquals("cut at " + cut, whole,
+					utf(e, bear.substring(0, cut)) + utf(e, bear.substring(cut)));
+		}
+	}
+
+	@Test
+	public void aLinkWithoutAnEndShowsUpAtTheNextOne() {
+		String out = utf(on(), "<send href=\"x\">I <3 'em</send>\nCourt Hall\n"
+				+ "<send href=\"north\">north</send> ok");
+		assertTrue(out, out.contains("Court Hall"));
+		assertTrue(out, out.endsWith(" ok"));
+	}
+
 	@Test
 	public void entityLt() {
 		MxpEngine e = on();
