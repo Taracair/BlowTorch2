@@ -29,6 +29,9 @@ final class GameMap {
 		/** Where this world's map is kept, or null when there is no world. */
 		File worldDir();
 
+		/** How long a move the player typed may still wait for its room; 0 for none. */
+		long moveDue();
+
 		/** The player's notes for this world. */
 		GameNotes.Store notes();
 
@@ -130,7 +133,7 @@ final class GameMap {
 		if (on) {
 			// Without an ETag every connect would download the whole file again.
 			if (installed.etag.length() > 0 || !u.equals(installed.url)) {
-				fetch(false);
+				fetch(false, on);
 			}
 		} else if (!"1".equals(host.recall(KEY_ON)) && !u.equals(host.recall(KEY_OFFER_SHOWN))) {
 			if (host.note("Mapper: this game has a map of its own. Type .map game to download and"
@@ -185,17 +188,21 @@ final class GameMap {
 			host.note("Mapper: this game has not sent the address of a map.");
 			return;
 		}
-		fetch(true);
+		fetch(true, on);
 	}
 
 	/** The player is in this room and the area on screen does not have it. */
 	void arrived(final String room) {
+		boolean moved = !room.equals(lastRoom);
 		lastRoom = room;
 		walk.arrived(room);
 		if (on && installed != null) {
 			File area = installed.areaFileOf(room);
 			if (area != null) {
 				load(area, room);
+			} else if (moved) {
+				// The overlay offers a way from the player's room, so it has to know it.
+				host.changed();
 			}
 		}
 	}
@@ -208,10 +215,12 @@ final class GameMap {
 			return;
 		}
 		File area = installed.areaFileOf(room);
-		if (area != null && (area.equals(loading) || shownArea == null
-				|| !installed.dir.equals(shownArea.getParentFile()))) {
-			// A newer version, or a changed note, is on its way to the screen.
-			load(area, room);
+		boolean newer = shownArea == null || !installed.dir.equals(shownArea.getParentFile());
+		if (newer || area != null && area.equals(loading)) {
+			// A newer version, which may lack this room, or a changed note is on its way.
+			if (area != null) {
+				load(area, room);
+			}
 		} else {
 			// It was asked for from an older room.
 			dropLoad();
@@ -247,6 +256,9 @@ final class GameMap {
 		asks++;
 		routeAsked = false;
 		walk.clear();
+		if (on) {
+			host.changed();
+		}
 	}
 
 	/** @return false when there was nothing to stop */
@@ -268,8 +280,8 @@ final class GameMap {
 			walk.tell("the game has not said which room you are in. Take a step first.");
 			return;
 		}
-		final int ask = ++asks;
-		routeAsked = true;
+		final int ask = go ? ++asks : asks;
+		routeAsked |= go;
 		ask(new Ask() {
 			@Override
 			public Runnable answer(final GameRoutes all, final String from, final GameNotes mine) {
@@ -278,9 +290,11 @@ final class GameMap {
 				return new Runnable() {
 					@Override
 					public void run() {
-						if (ask == asks) {
+						if (!go) {
+							routed(r, known, from, query, false);
+						} else if (ask == asks) {
 							routeAsked = false;
-							routed(r, known, from, query, go);
+							routed(r, known, from, query, true);
 						}
 					}
 				};
@@ -293,6 +307,9 @@ final class GameMap {
 		if (r == null) {
 			walk.tell("no room or area called \"" + query + "\" on the game's map.");
 			return;
+		}
+		if (go) {
+			walk.expect(lastRoom, host.moveDue());
 		}
 		// A walk has a command out at all times, and its room is the one to start from.
 		if (go && walk.whenStill(new Runnable() {
@@ -402,10 +419,12 @@ final class GameMap {
 						} else if (done != null) {
 							done.run();
 						} else if (unreadable) {
+							routeAsked = false;
 							damaged = true;
 							walk.tell("a part of the game's map cannot be read."
 									+ " .map game update downloads it again.");
 						} else {
+							routeAsked = false;
 							walk.tell("not enough memory to search the whole map.");
 						}
 					}
@@ -420,7 +439,7 @@ final class GameMap {
 			return GameNotes.read(file);
 		} catch (Exception e) {
 			com.resurrection.blowtorch2.lib.util.BlowTorchLogger.logMinor("GameMap.readNotes", e);
-			return GameNotes.NONE;
+			return GameNotes.UNREADABLE;
 		}
 	}
 
@@ -462,7 +481,9 @@ final class GameMap {
 				main.execute(new Runnable() {
 					@Override
 					public void run() {
-						walk.tell(say.toString());
+						if (say.length() > 0) {
+							walk.tell(say.toString());
+						}
 						if (on && show) {
 							reload();
 						}
@@ -516,7 +537,12 @@ final class GameMap {
 		});
 	}
 
-	/** A way the game's file lacks or has wrong. @param walked found by {@code .map route} */
+	/**
+	 * A way the game's file lacks or has wrong.
+	 *
+	 * @param walked found by {@code .map route}, which an alias may send every time: nothing is
+	 *        said then about a way already known
+	 */
 	void addWay(final String from, final String command, final String to, final boolean walked) {
 		final String start = known(from);
 		final String end = start != null ? known(to) : null;
@@ -531,8 +557,11 @@ final class GameMap {
 				if (walked) {
 					for (MapExit exit : GameMapStore.loadArea(here).findTile(start).getExits()) {
 						if (end.equals(exit.getToId())) {
-							say.append("the game's map already has this way: ")
-									.append(exit.getCommand()).append('.');
+							return mine;
+						}
+					}
+					for (GameNotes.Way way : mine.waysFrom(start)) {
+						if (way.to.equals(end)) {
 							return mine;
 						}
 					}
@@ -586,7 +615,9 @@ final class GameMap {
 					sb.append("\n  ").append(label(all, way.from)).append(": \"")
 							.append(way.command).append("\" to ").append(label(all, way.to));
 				}
-				if (mine.notes.isEmpty() && mine.ways.isEmpty()) {
+				if (mine == GameNotes.UNREADABLE) {
+					sb.append(" the file with them is damaged.");
+				} else if (mine.notes.isEmpty() && mine.ways.isEmpty()) {
 					sb.append(" none.");
 				}
 				return new Runnable() {
@@ -637,7 +668,7 @@ final class GameMap {
 						} else if (asked && url == null) {
 							host.note("Mapper: this game has not sent a map (GMCP Client.Map).");
 						} else if (asked) {
-							fetch(true);
+							fetch(true, true);
 						}
 					}
 				});
@@ -663,7 +694,7 @@ final class GameMap {
 		File area = map.areaFileOf(room);
 		load(area != null ? area : map.firstArea(), room);
 		if (first && url != null && !url.equals(map.url)) {
-			fetch(false);
+			fetch(false, on);
 		}
 	}
 
@@ -713,13 +744,13 @@ final class GameMap {
 		});
 	}
 
-	/** @param asked by the player, so say how it went */
-	private void fetch(final boolean asked) {
+	/** @param asked by the player, so say how it went. @param show it when it is here */
+	private void fetch(final boolean asked, final boolean show) {
 		final File dir = host.worldDir();
 		if (dir == null) {
 			return;
 		}
-		showFetched |= on || asked;
+		showFetched |= show;
 		if (fetching) {
 			if (asked) {
 				host.note("Mapper: the game's map is still downloading.");
@@ -772,7 +803,7 @@ final class GameMap {
 			if (asked) {
 				host.note("Mapper: the game's map is up to date.");
 			}
-		} else if (show) {
+		} else if (show || on) {
 			activate(map, asked);
 		} else if (asked) {
 			host.note("Mapper: the game's map is downloaded. .map game shows it.");

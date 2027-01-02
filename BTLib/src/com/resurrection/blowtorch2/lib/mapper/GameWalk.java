@@ -26,6 +26,9 @@ final class GameWalk {
 
 	/** Not measured against a real server. */
 	static final long ANSWER_MS = 8000;
+	/** A way of the player's own may be a ship: until it names any room, and then until it lands. */
+	static final long BOARD_MS = 60000;
+	static final long VOYAGE_MS = 600000;
 
 	/** What the map shows; read from binder threads. */
 	static final class Shown {
@@ -50,11 +53,21 @@ final class GameWalk {
 	/** The room the last command was sent from while its answer is due, or null. */
 	private String askedIn;
 	private Runnable afterAnswer;
+	/** How much longer than {@link #ANSWER_MS} the answer due may take. */
+	private long patience;
+	/** The command whose answer is due when that is a way of the player's own, or null. */
+	private String boarding;
+	private boolean aboard;
 	private volatile Shown shown;
 	private final Runnable noAnswer = new Runnable() {
 		@Override
 		public void run() {
-			askedIn = null;
+			if (patience > 0) {
+				host.later(this, patience);
+				patience = 0;
+				return;
+			}
+			settled();
 			if (walking) {
 				end("no new room after \"" + route.commands.get(at)
 						+ "\". Something is in the way, a closed door perhaps");
@@ -70,7 +83,12 @@ final class GameWalk {
 
 	/** @param go false to only show the route on the map */
 	void start(final GameRoutes.Route r, final boolean go) {
-		clear();
+		if (go) {
+			clear();
+		} else {
+			// An answer still due, and a goal waiting for it, are not this route's.
+			drop("");
+		}
 		route = r;
 		walking = go;
 		if (go) {
@@ -84,9 +102,25 @@ final class GameWalk {
 	/** Forget everything without a word. */
 	void clear() {
 		host.notLater(noAnswer);
-		askedIn = null;
+		settled();
 		afterAnswer = null;
 		drop("");
+	}
+
+	/** No answer is due any more. */
+	private void settled() {
+		askedIn = null;
+		boarding = null;
+		patience = 0;
+	}
+
+	/** A move the player typed in this room may still be answered. */
+	void expect(final String room, final long ms) {
+		if (askedIn == null && !walking && ms > 0) {
+			askedIn = room;
+			host.notLater(noAnswer);
+			host.later(noAnswer, ms);
+		}
 	}
 
 	/**
@@ -99,6 +133,10 @@ final class GameWalk {
 			return false;
 		}
 		afterAnswer = r;
+		if (boarding != null) {
+			host.note("Mapper: setting off when \"" + boarding
+					+ "\" has led somewhere, or in a minute at most.");
+		}
 		if (walking) {
 			drop("");
 			host.changed();
@@ -136,8 +174,10 @@ final class GameWalk {
 	/** The game says the player is in this room. */
 	void arrived(final String room) {
 		if (askedIn != null && !room.equals(askedIn)) {
-			askedIn = null;
-			host.notLater(noAnswer);
+			settled();
+			if (!walking) {
+				host.notLater(noAnswer);
+			}
 		}
 		follow(room);
 		answered();
@@ -157,7 +197,15 @@ final class GameWalk {
 		}
 		int ahead = route.rooms.subList(at, route.rooms.size()).indexOf(room);
 		if (ahead < 0) {
-			if (walking) {
+			if (walking && route.own.contains(at)) {
+				if (!aboard) {
+					aboard = true;
+					host.notLater(noAnswer);
+					host.later(noAnswer, VOYAGE_MS);
+					host.note("Mapper: on the way by \"" + route.commands.get(at)
+							+ "\". The walk goes on from where it leads; .map stop ends it.");
+				}
+			} else if (walking) {
 				end("this is not the room the map has after \"" + route.commands.get(at) + "\"");
 			} else {
 				drop("");
@@ -166,6 +214,7 @@ final class GameWalk {
 			return;
 		}
 		at += ahead;
+		aboard = false;
 		if (at < route.commands.size()) {
 			if (walking) {
 				step();
@@ -176,6 +225,9 @@ final class GameWalk {
 		}
 		String there = "Mapper: you are at " + route.goal.label() + ".";
 		boolean walked = walking;
+		if (walked) {
+			host.notLater(noAnswer);
+		}
 		drop(walked ? "Arrived" : "");
 		if (walked) {
 			host.note(there);
@@ -186,12 +238,18 @@ final class GameWalk {
 	private void step() {
 		askedIn = route.rooms.get(at);
 		host.notLater(noAnswer);
+		boolean own = route.own.contains(at);
+		patience = own ? BOARD_MS - ANSWER_MS : 0;
+		boarding = own ? route.commands.get(at) : null;
 		host.send(route.commands.get(at));
 		host.later(noAnswer, ANSWER_MS);
 		show(at + "/" + route.commands.size() + " → " + route.goal.label());
 	}
 
 	private void end(final String why) {
+		if (askedIn == null) {
+			host.notLater(noAnswer);
+		}
 		String text = "Mapper: walk ended after " + at + " of " + route.commands.size()
 				+ " steps: " + why + ". .map go " + route.goal.id + " goes on from here.";
 		drop("Walk ended: " + why);
@@ -202,6 +260,7 @@ final class GameWalk {
 	private void drop(final String status) {
 		route = null;
 		walking = false;
+		aboard = false;
 		at = 0;
 		show(status);
 	}

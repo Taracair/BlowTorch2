@@ -51,6 +51,9 @@ final class GameNotes {
 	static final GameNotes NONE = new GameNotes(Collections.<String, String>emptyMap(),
 			Collections.<Way>emptyList());
 
+	/** Shown as {@link #NONE} when neither the file nor its copy can be read. */
+	static final GameNotes UNREADABLE = new GameNotes(NONE.notes, NONE.ways);
+
 	/** Room id to text. */
 	final Map<String, String> notes;
 	final List<Way> ways;
@@ -60,14 +63,51 @@ final class GameNotes {
 		this.ways = ways;
 	}
 
+	private static final List<String> SHORT = java.util.Arrays.asList(
+			"n", "s", "e", "w", "ne", "nw", "se", "sw", "u", "d");
+	private static final List<String> LONG = java.util.Arrays.asList("north", "south", "east",
+			"west", "northeast", "northwest", "southeast", "southwest", "up", "down");
+
+	/** Not the mapper's word list, where "climb" is "up": here a tree and a stair are two ways. */
 	static boolean sameCommand(final String a, final String b) {
-		return MapDirections.normalize(a, null).equals(MapDirections.normalize(b, null));
+		return longForm(a).equals(longForm(b));
 	}
 
+	private static String longForm(final String command) {
+		String c = command.trim().toLowerCase(java.util.Locale.US);
+		int at = SHORT.indexOf(c);
+		return at >= 0 ? LONG.get(at) : c;
+	}
+
+	/** From the copy {@code AtomicFiles} made before the last write, when the file is damaged. */
 	static GameNotes read(final File file) throws IOException, JSONException {
 		if (!file.isFile()) {
 			return NONE;
 		}
+		try {
+			return parse(file);
+		} catch (JSONException e) {
+			File copy = new File(file.getPath() + ".bak");
+			if (!copy.isFile()) {
+				throw new IOException("the file is damaged", e);
+			}
+			return parse(copy);
+		}
+	}
+
+	/** @return false when writing must not copy this file over the copy it was read from */
+	static boolean intact(final File file) {
+		try {
+			parse(file);
+			return true;
+		} catch (IOException e) {
+			return false;
+		} catch (JSONException e) {
+			return false;
+		}
+	}
+
+	private static GameNotes parse(final File file) throws IOException, JSONException {
 		byte[] data = new byte[(int) file.length()];
 		FileInputStream in = new FileInputStream(file);
 		try {

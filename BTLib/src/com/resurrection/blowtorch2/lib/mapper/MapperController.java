@@ -2033,6 +2033,9 @@ public class MapperController {
 
 	public void setEnabled(final boolean enabled) {
 		mEnabled = enabled;
+		if (!enabled) {
+			forgetPlayerRoom();
+		}
 		notifyChanged();
 	}
 
@@ -2867,6 +2870,7 @@ public class MapperController {
 		if (portal != null && portal.trim().length() > 0) {
 			if (mMap.isReadOnly()) {
 				// The next Room.Info names the room, and that opens its area.
+				mLeftAreaAt = System.currentTimeMillis();
 				return false;
 			}
 			openOwnMap(portal.trim());
@@ -3043,6 +3047,10 @@ public class MapperController {
 
 	/** {@code .map go}, {@code goto} and {@code path} on the game's map. */
 	public void gameMapRoute(final String query, final boolean go) {
+		if (!mEnabled) {
+			mGameMap.walk().tell("the mapper is off.");
+			return;
+		}
 		mGameMap.route(query, go);
 	}
 
@@ -3118,6 +3126,7 @@ public class MapperController {
 			return;
 		}
 		String before = mGameMap.playerRoom();
+		mLeftAreaAt = 0;
 		boolean declared = mLastMove != null && mLastMove.declared;
 		// The same room again is no answer to .map route.
 		if (mGameMap.isOn() && !(declared && num.equals(before))) {
@@ -3144,9 +3153,19 @@ public class MapperController {
 				|| !tile.getLevelId().equals(mMap.getCurrentLevelId());
 		mMap.setCurrentTileId(tile.getId());
 		mMap.setCurrentLevelId(tile.getLevelId());
-		if (moved || mFollowPlayer) {
+		if (moved || mFollowPlayer || !num.equals(before)) {
 			notifyChanged();
 		}
+	}
+
+	/** When an exit to another area was typed, or 0 once a room came. */
+	private long mLeftAreaAt;
+
+	/** For how long the room of a typed move may still come. */
+	long typedMoveDue() {
+		long at = Math.max(mLeftAreaAt, Math.max(mLastMove != null ? mLastMoveAt : 0,
+				mFollowAhead.isEmpty() ? 0 : mFollowAheadAt));
+		return Math.max(0, MOVE_MEMORY_MS - (System.currentTimeMillis() - at));
 	}
 
 	void enterGameMap() {
@@ -3174,7 +3193,9 @@ public class MapperController {
 			area.setCurrentLevelId(again ? mMap.getCurrentLevelId() : here.getLevelId());
 		}
 		mMap = area;
-		mFollowAhead.clear();
+		if (!again) {
+			mFollowAhead.clear();
+		}
 		notifyChanged();
 	}
 
@@ -3234,6 +3255,11 @@ public class MapperController {
 			}
 
 			@Override
+			public long moveDue() {
+				return typedMoveDue();
+			}
+
+			@Override
 			public GameNotes.Store notes() {
 				final Context ctx = context();
 				final String name = "game-map-notes-" + MapStore.safeName(connectionHost()) + ".json";
@@ -3246,7 +3272,7 @@ public class MapperController {
 					@Override
 					public void write(final byte[] data) throws java.io.IOException {
 						com.resurrection.blowtorch2.lib.util.AtomicFiles.writeInternal(ctx, name,
-								data, true);
+								data, GameNotes.intact(file()));
 					}
 				};
 			}

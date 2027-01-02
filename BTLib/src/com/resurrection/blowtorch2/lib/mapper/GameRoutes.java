@@ -44,11 +44,15 @@ final class GameRoutes {
 		final List<String> commands;
 		/** One more than {@link #commands}: starts with the room the player is in. */
 		final List<String> rooms;
+		/** Indexes of the commands that are the player's own ways. */
+		final java.util.Set<Integer> own;
 
-		Route(final Place goal, final List<String> commands, final List<String> rooms) {
+		Route(final Place goal, final List<String> commands, final List<String> rooms,
+				final java.util.Set<Integer> own) {
 			this.goal = goal;
 			this.commands = commands;
 			this.rooms = rooms;
+			this.own = own;
 		}
 	}
 
@@ -184,6 +188,7 @@ final class GameRoutes {
 		final int[] steps = new int[ids.size()];
 		final int[] before = new int[ids.size()];
 		final String[] by = new String[ids.size()];
+		final boolean[] byOwn = new boolean[ids.size()];
 		/** Nearest first, then the rooms no way leads to. */
 		final int[] order = new int[ids.size()];
 
@@ -217,11 +222,11 @@ final class GameRoutes {
 				for (int k = 0; k < targets[room].length; k++) {
 					String command = exits.get(room)[k];
 					if (own == null || !replaced(own, command)) {
-						end = reach(targets[room][k], room, command, end);
+						end = reach(targets[room][k], room, command, false, end);
 					}
 				}
 				for (int k = 0; own != null && k < own.size(); k++) {
-					end = reach(index.get(own.get(k).to), room, own.get(k).command, end);
+					end = reach(index.get(own.get(k).to), room, own.get(k).command, true, end);
 				}
 			}
 			for (int i = 0; i < steps.length; i++) {
@@ -240,13 +245,15 @@ final class GameRoutes {
 			return false;
 		}
 
-		private int reach(final int to, final int from, final String command, final int end) {
+		private int reach(final int to, final int from, final String command, final boolean own,
+				final int end) {
 			if (to < 0 || steps[to] >= 0) {
 				return end;
 			}
 			steps[to] = steps[from] + 1;
 			before[to] = from;
 			by[to] = command;
+			byOwn[to] = own;
 			order[end] = to;
 			return end + 1;
 		}
@@ -302,14 +309,18 @@ final class GameRoutes {
 		}
 		List<String> commands = new ArrayList<String>();
 		List<String> rooms = new ArrayList<String>();
+		java.util.Set<Integer> own = new java.util.HashSet<Integer>();
 		rooms.add(ids.get(goal));
 		for (int at = goal; walk.steps[at] > 0; at = walk.before[at]) {
 			commands.add(walk.by[at]);
+			if (walk.byOwn[at]) {
+				own.add(walk.steps[at] - 1);
+			}
 			rooms.add(ids.get(walk.before[at]));
 		}
 		Collections.reverse(commands);
 		Collections.reverse(rooms);
-		return new Route(walk.place(goal), commands, rooms);
+		return new Route(walk.place(goal), commands, rooms, own);
 	}
 
 	/** Rooms with this text in the title or note, nearest first; if none, the nearest room of each area so named. */
@@ -321,7 +332,7 @@ final class GameRoutes {
 			return out;
 		}
 		Walk walk = new Walk(from, mine);
-		Integer exact = index.get(q);
+		Integer exact = index.get(query.trim());
 		if (exact != null) {
 			out.add(walk.place(exact));
 		}

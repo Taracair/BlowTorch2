@@ -151,9 +151,12 @@ public class GameMapTest {
 		boolean slowNet;
 		boolean echo = true;
 		boolean newVersion;
+		String file = XML;
 		int fetches;
 		final List<String> sent = new ArrayList<String>();
 		Runnable timer;
+		long timerMs;
+		boolean timePassed;
 		int changes;
 		String failure;
 
@@ -214,6 +217,11 @@ public class GameMapTest {
 		}
 
 		@Override
+		public long moveDue() {
+			return timePassed ? 0 : mapper.typedMoveDue();
+		}
+
+		@Override
 		public GameNotes.Store notes() {
 			final File file = new File(dir, "notes.json");
 			return new GameNotes.Store() {
@@ -244,6 +252,7 @@ public class GameMapTest {
 		@Override
 		public void later(final Runnable r, final long ms) {
 			timer = r;
+			timerMs = ms;
 		}
 
 		@Override
@@ -278,7 +287,7 @@ public class GameMapTest {
 			if (failure != null) {
 				throw new IOException(failure);
 			}
-			return have != null && !newVersion ? null : GameMapStore.install(worldDir, xml(XML), url, "\"1\"");
+			return have != null && !newVersion ? null : GameMapStore.install(worldDir, xml(file), url, "\"1\"");
 		}
 	}
 
@@ -878,6 +887,231 @@ public class GameMapTest {
 		w.mapper.gameMapNote("424242", "x");
 		w.here();
 		assertTrue(w.lastNote(), w.lastNote().contains("not on the game's map"));
+	}
+
+	@Test
+	public void climbIsNotUp() throws Exception {
+		GameMapStore.Installed map = GameMapStore.install(tmp.newFolder(), xml(
+				XML.replace("direction=\"west\"", "direction=\"up\"")), URL, "");
+		GameRoutes all = GameRoutes.read(map.dir);
+		GameNotes mine = GameNotes.NONE.withWay(new GameNotes.Way("58829", "climb", "7", ""));
+		assertEquals(1, all.route("58829", "46870", mine).goal.steps);
+		mine = mine.withWay(new GameNotes.Way("58829", "U", "7", ""));
+		assertEquals(-1, all.route("58829", "46870", mine).goal.steps);
+		assertEquals(2, mine.ways.size());
+	}
+
+	@Test
+	public void aShipMayNameOtherRoomsAndTakeLonger() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapLink("board ship from 58829 to 46870");
+		w.mapper.gameMapLink("w from 58829 to 7");
+		w.here();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.room("58829");
+		assertEquals(GameWalk.ANSWER_MS, w.timerMs);
+		w.timer.run();
+		assertEquals(GameWalk.BOARD_MS - GameWalk.ANSWER_MS, w.timerMs);
+		w.room("424242");
+		w.room("424243");
+		assertEquals(GameWalk.VOYAGE_MS, w.timerMs);
+		assertTrue(w.mapper.gameMap().walk().isWalking());
+		w.room("46870");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("you are at Market Square"));
+		assertNull(w.timer);
+		// A ship that never comes.
+		w.room("58829");
+		w.here();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.timer.run();
+		w.timer.run();
+		assertTrue(w.lastNote(), w.lastNote().contains("walk ended"));
+	}
+
+	@Test
+	public void aNewGoalWaitsForTheShipToo() throws Exception {
+		for (int stop = 0; stop < 3; stop++) {
+			World w = inTheOffice();
+			w.room("58829");
+			w.mapper.gameMapLink("board ship from 58829 to 46870");
+			w.mapper.gameMapLink("w from 58829 to 7");
+			w.here();
+			w.mapper.gameMapRoute("46870", true);
+			w.here();
+			assertEquals(list("board ship"), w.sent);
+			if (stop == 1) {
+				w.mapper.stopWalk();
+			}
+			w.timer.run();
+			if (stop == 2) {
+				w.mapper.stopWalk();
+			}
+			assertEquals(GameWalk.BOARD_MS - GameWalk.ANSWER_MS, w.timerMs);
+			w.mapper.gameMapRoute("58830", true);
+			w.here();
+			assertEquals(list("board ship"), w.sent);
+			assertTrue(w.lastNote(), w.lastNote().contains("board ship"));
+			// The ship did not take the player.
+			w.timer.run();
+			w.here();
+			assertEquals(list("board ship", "north"), w.sent);
+		}
+	}
+
+	@Test
+	public void pathKeepsTheAnswerDueAndTheGoalWaiting() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.stopWalk();
+		w.mapper.gameMapRoute("58830", false);
+		w.here();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		w.mapper.gameMapRoute("46870", false);
+		w.here();
+		assertEquals(list("out"), w.sent);
+		w.room("58829");
+		w.here();
+		assertEquals(list("out", "north"), w.sent);
+	}
+
+	@Test
+	public void goWaitsForAMoveJustTyped() throws Exception {
+		World w = inTheOffice();
+		w.room("58829");
+		w.here();
+		// One exit in the area, one out of it.
+		w.mapper.onPlayerCommand("north");
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		assertTrue(w.sent.isEmpty());
+		w.room("58830");
+		w.here();
+		assertEquals(list("south"), w.sent);
+		w.room("58829");
+		w.room("46870");
+		w.here();
+		w.sent.clear();
+		w.mapper.onPlayerCommand("east");
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertTrue(w.sent.isEmpty());
+		// The move failed: no room comes, and the goal is not forgotten.
+		w.timePassed = true;
+		w.timer.run();
+		w.here();
+		assertEquals(list("east"), w.sent);
+	}
+
+	@Test
+	public void theMapperOffForgetsTheRoom() throws Exception {
+		World w = inTheOffice();
+		w.mapper.setEnabled(false);
+		w.room("58829");
+		w.mapper.gameMapRoute("58830", true);
+		assertTrue(w.lastNote(), w.lastNote().contains("the mapper is off"));
+		w.mapper.setEnabled(true);
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertTrue(w.sent.isEmpty());
+	}
+
+	@Test
+	public void theOverlayHearsOfARoomNotOnTheMap() throws Exception {
+		World w = inTheOffice();
+		int before = w.changes;
+		w.room("424242");
+		assertEquals(before + 1, w.changes);
+		w.room("424242");
+		assertEquals(before + 1, w.changes);
+	}
+
+	@Test
+	public void aNoteAtALockedDoorDoesNotMoveThePlayer() throws Exception {
+		World w = inTheOffice();
+		w.room("58829");
+		w.here();
+		w.mapper.onPlayerCommand("north");
+		w.mapper.gameMapNote(null, "door is locked");
+		w.here();
+		w.mapper.expireFollowAhead(System.currentTimeMillis() + 10000);
+		assertEquals("58829", w.here());
+	}
+
+	@Test
+	public void damagedNotesComeFromTheCopy() throws Exception {
+		World w = inTheOffice();
+		w.notes().write(new byte[0]);
+		w.mapper.gameMapCommand("notes");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("damaged"));
+		java.io.FileOutputStream copy = new java.io.FileOutputStream(w.notes().file().getPath() + ".bak");
+		copy.write(GameNotes.NONE.withNote("7", "old").toBytes());
+		copy.close();
+		assertFalse(GameNotes.intact(w.notes().file()));
+		w.mapper.gameMapNote(null, "new");
+		w.here();
+		assertTrue(GameNotes.intact(w.notes().file()));
+		assertEquals(2, GameNotes.read(w.notes().file()).notes.size());
+	}
+
+	@Test
+	public void updateWhileOffLeavesThePlayersMap() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapCommand("off");
+		w.newVersion = true;
+		w.mapper.gameMapCommand("update");
+		w.here();
+		assertFalse(w.mapper.isGameMap());
+		assertTrue(w.lastNote(), w.lastNote().contains("is downloaded"));
+	}
+
+	@Test
+	public void turnedOnWhileUpdatingShowsTheNewVersion() throws Exception {
+		World w = inTheOffice();
+		File old = w.mapper.getMap().getSourceFile();
+		w.mapper.gameMapCommand("off");
+		w.newVersion = true;
+		w.slowNet = true;
+		w.mapper.gameMapCommand("update");
+		w.mapper.gameMapCommand("on");
+		w.here();
+		assertTrue(w.mapper.isGameMap());
+		w.net.run();
+		w.here();
+		assertTrue(w.mapper.isGameMap());
+		assertFalse(old.equals(w.mapper.getMap().getSourceFile()));
+	}
+
+	@Test
+	public void aNewVersionWithoutThePlayersRoomIsShown() throws Exception {
+		World w = inTheOffice();
+		File old = w.mapper.getMap().getSourceFile();
+		w.file = XML.replace("id=\"58856\"", "id=\"58857\"");
+		w.newVersion = true;
+		w.mapper.gameMapCommand("update");
+		w.room("58856");
+		w.here();
+		assertFalse(old.equals(w.mapper.getMap().getSourceFile()));
+	}
+
+	@Test
+	public void aKnownWayIsNotReportedAgain() throws Exception {
+		World w = inTheOffice();
+		w.mapper.declareMove("enter portal");
+		w.room("7");
+		w.here();
+		w.room("58856");
+		w.here();
+		int notes = w.notes.size();
+		w.mapper.declareMove("enter portal");
+		w.room("7");
+		w.here();
+		assertEquals(notes, w.notes.size());
 	}
 
 	/** Runs only with MMP_FILE set to a downloaded map.xml. */

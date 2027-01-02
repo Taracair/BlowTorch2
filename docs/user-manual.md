@@ -4552,7 +4552,9 @@ in **Map → Maps**. Nothing is downloaded before you ask.
   lists the numbers, nearest first. **Nav → Find** in the map window does the same.
 - A walk goes one step at a time: the next command is sent when the game has
   named the next room. It ends by itself when another room comes, or none within
-  8 seconds (a closed door, for example), and says how to go on. `.map stop`, or
+  8 seconds (a closed door, for example), and says how to go on. On a way of your
+  own it waits longer: 60 seconds for the first room, and once aboard up to 10
+  minutes for the one the way leads to. Getting off the ship is up to you. `.map stop`, or
   **Nav → Stop walk**, ends it. The way ahead is blue on the map.
 - Only ways in the game's file, and your own, are used. A ship or a portal that is
   in neither is not a way: the map then says so.

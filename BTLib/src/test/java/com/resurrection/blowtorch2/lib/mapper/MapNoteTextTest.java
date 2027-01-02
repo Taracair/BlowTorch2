@@ -9,6 +9,13 @@ import org.junit.Test;
 public class MapNoteTextTest {
 
 	@Test
+	public void lettersTheWorldsEncodingLacksComeBack() throws Exception {
+		String note = "skup żółtych kamieni $1 \\ \uD83D\uDC8E\nü";
+		String sent = new String(MapNoteText.encode(note).getBytes("ISO-8859-1"), "ISO-8859-1");
+		assertEquals(note, MapNoteText.decode(sent));
+	}
+
+	@Test
 	public void encodeReplacesLineBreaksAndDecodePutsThemBack() {
 		String encoded = MapNoteText.encode("first\r\nsecond\rthird");
 		assertFalse(encoded.contains("\n"));
