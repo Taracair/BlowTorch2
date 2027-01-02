@@ -1094,6 +1094,8 @@ public class Connection implements SettingsChangedListener, ConnectionPluginCall
 							? msg.getData().getString("MODULE") : null;
 					if ("client.map".equalsIgnoreCase(module)) {
 						mMapper.onGmcpClientMap((String) msg.obj);
+					} else if ("room.wrongdir".equalsIgnoreCase(module)) {
+						mMapper.onGmcpWrongDir((String) msg.obj);
 					} else {
 						mMapper.onGmcpRoomRaw(module, (String) msg.obj);
 					}

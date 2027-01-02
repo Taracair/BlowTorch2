@@ -68,6 +68,13 @@ public class ProcessorGmcpHookTest {
 		assertEquals(Integer.valueOf(9), processor.getGMCPValue("Room.Info.num"));
 	}
 
+	/** StickMUD sends the direction as a bare string. */
+	@Test
+	public void aWrongDirectionIsHandedOnByName() {
+		assertEquals("north", Processor.wrongDir("\"north\"").optString("dir"));
+		assertEquals("", Processor.wrongDir("").optString("dir"));
+	}
+
 	@Test
 	public void aModuleOnlyMessageArrivesWithNoBody() {
 		Processor processor = processor();

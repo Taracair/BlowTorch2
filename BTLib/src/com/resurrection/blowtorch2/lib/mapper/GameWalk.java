@@ -55,8 +55,10 @@ final class GameWalk {
 	private Runnable afterAnswer;
 	/** How much longer than {@link #ANSWER_MS} the answer due may take. */
 	private long patience;
-	/** The command whose answer is due when that is a way of the player's own, or null. */
-	private String boarding;
+	/** The command whose answer is due, or null when the player typed it. */
+	private String asked;
+	/** That is a way of the player's own. */
+	private boolean boarding;
 	private boolean aboard;
 	private volatile Shown shown;
 	private final Runnable noAnswer = new Runnable() {
@@ -110,7 +112,8 @@ final class GameWalk {
 	/** No answer is due any more. */
 	private void settled() {
 		askedIn = null;
-		boarding = null;
+		asked = null;
+		boarding = false;
 		patience = 0;
 	}
 
@@ -133,8 +136,8 @@ final class GameWalk {
 			return false;
 		}
 		afterAnswer = r;
-		if (boarding != null) {
-			host.note("Mapper: setting off when \"" + boarding
+		if (boarding) {
+			host.note("Mapper: setting off when \"" + asked
 					+ "\" has led somewhere, or in a minute at most.");
 		}
 		if (walking) {
@@ -171,7 +174,20 @@ final class GameWalk {
 		}
 	}
 
-	/** The game says the player is in this room. */
+	/** The game says this command leads nowhere, GMCP {@code Room.WrongDir}. */
+	void refused(final String command) {
+		if (asked == null || !GameNotes.sameCommand(asked, command)) {
+			return;
+		}
+		host.notLater(noAnswer);
+		settled();
+		if (walking) {
+			end("the game did not let you go \"" + command + "\", a closed door perhaps");
+		}
+		answered();
+	}
+
+	/** The game says the player is in this room; empty for one that is not on its map. */
 	void arrived(final String room) {
 		if (askedIn != null && !room.equals(askedIn)) {
 			settled();
@@ -205,6 +221,9 @@ final class GameWalk {
 					host.note("Mapper: on the way by \"" + route.commands.get(at)
 							+ "\". The walk goes on from where it leads; .map stop ends it.");
 				}
+			} else if (!walking && room.length() == 0 && route.own.contains(at)) {
+				// Gone aboard by hand: the path shown still holds.
+				return;
 			} else if (walking) {
 				end("this is not the room the map has after \"" + route.commands.get(at) + "\"");
 			} else {
@@ -238,10 +257,10 @@ final class GameWalk {
 	private void step() {
 		askedIn = route.rooms.get(at);
 		host.notLater(noAnswer);
-		boolean own = route.own.contains(at);
-		patience = own ? BOARD_MS - ANSWER_MS : 0;
-		boarding = own ? route.commands.get(at) : null;
-		host.send(route.commands.get(at));
+		asked = route.commands.get(at);
+		boarding = route.own.contains(at);
+		patience = boarding ? BOARD_MS - ANSWER_MS : 0;
+		host.send(asked);
 		host.later(noAnswer, ANSWER_MS);
 		show(at + "/" + route.commands.size() + " → " + route.goal.label());
 	}

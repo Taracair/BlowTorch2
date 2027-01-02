@@ -732,6 +732,9 @@ public class Processor {
 					break;
 				case SCALAR:
 					// Legal JSON with nothing to store. Not worth an error line.
+					if ("room.wrongdir".equalsIgnoreCase(module)) {
+						dispatchRoomGmcp(module, wrongDir(body.raw()));
+					}
 					break;
 				default:
 					Log.e("GMCP", "GMCP PARSING FOR: " + body.raw());
@@ -1511,6 +1514,17 @@ public class Processor {
 		}
 		sendGmcpPacket(MudstdFrame.resizedEvent(id, frame.sizeChars, 0, widthPx, heightPx));
 		return true;
+	}
+
+	/** {@code Room.WrongDir "north"} as an object, which is what the mapper is handed. */
+	static JSONObject wrongDir(final String scalar) {
+		JSONObject o = new JSONObject();
+		try {
+			o.put("dir", new org.json.JSONArray("[" + scalar + "]").optString(0, ""));
+		} catch (org.json.JSONException ignored) {
+			// No direction, so no walk takes it for an answer.
+		}
+		return o;
 	}
 
 	/** Forward Room.* and Client.Map GMCP to Connection → MapperController. */

@@ -932,6 +932,115 @@ public class GameMapTest {
 	}
 
 	@Test
+	public void aDeckWithoutANumberIsARoomToo() throws Exception {
+		World w = inTheOffice();
+		w.room("58829");
+		w.mapper.gameMapLink("board ship from 58829 to 46870");
+		w.mapper.gameMapLink("w from 58829 to 7");
+		w.here();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.room("\"\"");
+		assertEquals(GameWalk.VOYAGE_MS, w.timerMs);
+		assertTrue(w.mapper.gameMap().walk().isWalking());
+		w.room("46870");
+		w.here();
+		assertTrue(w.lastNote(), w.lastNote().contains("you are at Market Square"));
+		// Nothing starts from the pier while the player is at sea.
+		w.room("58829");
+		w.room("\"\"");
+		w.here();
+		w.sent.clear();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertTrue(w.sent.isEmpty());
+		assertTrue(w.lastNote(), w.lastNote().contains("not on the game's map"));
+		int ways = GameNotes.read(w.notes().file()).ways.size();
+		assertNull(w.mapper.declareMove("disembark"));
+		w.mapper.onPlayerCommand("disembark");
+		w.room("58830");
+		w.here();
+		assertEquals(ways, GameNotes.read(w.notes().file()).ways.size());
+		// Room.Players and the like carry no number and are no room.
+		w.mapper.onGmcpRoomRaw("Room.Players", "{}");
+		assertEquals("58830", w.mapper.gameMap().playerRoom());
+	}
+
+	@Test
+	public void aRefusedStepEndsTheWalkAtOnce() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.onGmcpWrongDir("{\"dir\": \"east\"}");
+		assertTrue(w.mapper.gameMap().walk().isWalking());
+		w.mapper.onGmcpWrongDir("{\"dir\": \"out\"}");
+		assertFalse(w.mapper.gameMap().walk().isWalking());
+		assertNull(w.timer);
+		assertTrue(w.lastNote(), w.lastNote().contains("did not let you go \"out\""));
+		// A goal waiting for that step sets off.
+		w.mapper.gameMapRoute("46870", true);
+		w.here();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertEquals(2, w.sent.size());
+		w.mapper.onGmcpWrongDir("{\"dir\": \"out\"}");
+		w.here();
+		assertEquals(list("out", "out", "out"), w.sent);
+	}
+
+	@Test
+	public void anOwnWayWinsOverAnExitToTheSameRoom() throws Exception {
+		World w = inTheOffice();
+		w.mapper.gameMapLink("climb rope to 58829");
+		w.here();
+		w.mapper.gameMapRoute("58829", true);
+		w.here();
+		assertEquals(list("climb rope"), w.sent);
+	}
+
+	@Test
+	public void ofTwoEqualWaysTheWalkIsTaken() throws Exception {
+		World w = new World();
+		// 58856 -out-> 58829 -north-> 58830 ; own ship 58856 -> 46870 -up-> 58830
+		w.file = XML.replace("<exit direction=\"east\" target=\"58829\"/>",
+				"<exit direction=\"east\" target=\"58829\"/><exit direction=\"up\" target=\"58830\"/>");
+		w.mapper.onGmcpClientMap(CLIENT_MAP);
+		w.room("58856");
+		w.mapper.gameMapCommand("");
+		w.here();
+		w.mapper.gameMapLink("board ship to 46870");
+		w.here();
+		w.mapper.gameMapRoute("58830", true);
+		w.here();
+		assertEquals(list("out"), w.sent);
+	}
+
+	@Test
+	public void aMoveOnDeckLeavesTheMarkerAtThePier() throws Exception {
+		World w = inTheOffice();
+		w.room("58829");
+		w.here();
+		w.room("\"\"");
+		w.mapper.onPlayerCommand("north");
+		w.room("\"\"");
+		w.mapper.expireFollowAhead(System.currentTimeMillis() + 60000);
+		assertEquals("58829", w.here());
+	}
+
+	@Test
+	public void aShownPathHoldsOnDeck() throws Exception {
+		World w = inTheOffice();
+		w.room("58829");
+		w.mapper.gameMapLink("board ship from 58829 to 46870");
+		w.here();
+		w.mapper.gameMapRoute("46870", false);
+		w.here();
+		assertEquals(2, w.mapper.gameMap().walk().shown().ahead.size());
+		w.room("\"\"");
+		assertEquals(2, w.mapper.gameMap().walk().shown().ahead.size());
+	}
+
+	@Test
 	public void aNewGoalWaitsForTheShipToo() throws Exception {
 		for (int stop = 0; stop < 3; stop++) {
 			World w = inTheOffice();

@@ -219,9 +219,10 @@ final class GameRoutes {
 			for (int at = 0; at < end; at++) {
 				int room = order[at];
 				List<GameNotes.Way> own = ways.get(room);
+				// The file's exits first: of two ways equally long, a ship is the slower.
 				for (int k = 0; k < targets[room].length; k++) {
 					String command = exits.get(room)[k];
-					if (own == null || !replaced(own, command)) {
+					if (own == null || !replaced(own, command, targets[room][k])) {
 						end = reach(targets[room][k], room, command, false, end);
 					}
 				}
@@ -236,9 +237,10 @@ final class GameRoutes {
 			}
 		}
 
-		private boolean replaced(final List<GameNotes.Way> own, final String command) {
+		private boolean replaced(final List<GameNotes.Way> own, final String command,
+				final int target) {
 			for (GameNotes.Way way : own) {
-				if (GameNotes.sameCommand(way.command, command)) {
+				if (index.get(way.to) == target || GameNotes.sameCommand(way.command, command)) {
 					return true;
 				}
 			}

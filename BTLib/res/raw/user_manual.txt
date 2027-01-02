@@ -4551,8 +4551,9 @@ in **Map → Maps**. Nothing is downloaded before you ask.
   the nearest room of that area, and `.map go 46870` that very room; `.map find`
   lists the numbers, nearest first. **Nav → Find** in the map window does the same.
 - A walk goes one step at a time: the next command is sent when the game has
-  named the next room. It ends by itself when another room comes, or none within
-  8 seconds (a closed door, for example), and says how to go on. On a way of your
+  named the next room. It ends by itself when another room comes, when the game
+  refuses the step (a closed door, if it sends GMCP `Room.WrongDir`), or when no
+  room comes within 8 seconds, and says how to go on. On a way of your
   own it waits longer: 60 seconds for the first room, and once aboard up to 10
   minutes for the one the way leads to. Getting off the ship is up to you. `.map stop`, or
   **Nav → Stop walk**, ends it. The way ahead is blue on the map.
@@ -4565,8 +4566,8 @@ in **Map → Maps**. Nothing is downloaded before you ask.
   portal`: it is sent, and the next room is linked by it, if the game names that
   room within 4 seconds. For a ship, long-press the room it takes you to → **Add a
   way here from your room…**, or type `.map link board ship from 58829 to 46870`.
-  `.map go` uses these ways; one with the name of an exit in the game's file takes
-  its place. `.map unlink board ship from 58829` removes it.
+  `.map go` uses these ways; one with the name of an exit in the game's file, or
+  to the same room, goes before it. `.map unlink board ship from 58829` removes it.
 - Notes and ways stay when the game sends a newer map. `.map game notes` lists
   them. They are kept in the app, not in `/BlowTorch/maps/`.
 - On each connect BlowTorch asks whether the file has changed and downloads it

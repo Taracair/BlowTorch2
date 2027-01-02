@@ -2917,8 +2917,13 @@ public class MapperController {
 		}
 		// A room with no exits line is still open; it is an answer, not silence.
 		commitCapturedRoom();
+		backToConfirmedRoom();
+		return 0;
+	}
+
+	private void backToConfirmedRoom() {
 		if (mFollowAhead.isEmpty()) {
-			return 0;
+			return;
 		}
 		MapTile confirmed = findTileById(mFollowAhead.getFirst().fromId);
 		mFollowAhead.clear();
@@ -2927,7 +2932,6 @@ public class MapperController {
 			mMap.setCurrentLevelId(confirmed.getLevelId());
 			notifyChanged();
 		}
-		return 0;
 	}
 
 	/**
@@ -3120,11 +3124,20 @@ public class MapperController {
 		}
 	}
 
-	/** Follow on the game's map: by room number only, nothing is drawn. */
-	private void onGameMapRoom(final String num) {
-		if (num.length() == 0) {
+	/** GMCP {@code Room.WrongDir}: {@code {"dir": "north"}}. */
+	public void onGmcpWrongDir(final String jsonBody) {
+		if (!mEnabled || !mUseGmcp || mGameMap == null || jsonBody == null) {
 			return;
 		}
+		try {
+			mGameMap.walk().refused(new JSONObject(jsonBody).optString("dir", ""));
+		} catch (JSONException ignored) {
+			// Loose parse, as for Room.
+		}
+	}
+
+	/** Follow on the game's map: by room number only, nothing is drawn. Empty: a room off the map. */
+	private void onGameMapRoom(final String num) {
 		String before = mGameMap.playerRoom();
 		mLeftAreaAt = 0;
 		boolean declared = mLastMove != null && mLastMove.declared;
@@ -3135,9 +3148,13 @@ public class MapperController {
 				mGameMap.addWay(before, mDeclaredCommand, num, true);
 			}
 		}
-		MapTile tile = mGameMap.isOn() && mMap.isReadOnly() ? findTileByExternalId(num) : null;
+		MapTile tile = num.length() > 0 && mGameMap.isOn() && mMap.isReadOnly()
+				? findTileByExternalId(num) : null;
 		if (tile == null) {
 			if (mGameMap.isOn()) {
+				if (!mGameMap.hasRoom(num)) {
+					backToConfirmedRoom();
+				}
 				mFollowAhead.clear();
 			}
 			mGameMap.arrived(num);
@@ -3339,7 +3356,9 @@ public class MapperController {
 			return;
 		}
 		if (mGameMap != null) {
-			onGameMapRoom(roomNum != null ? roomNum.trim() : "");
+			if (roomNum != null && roomNum.trim().length() > 0) {
+				onGameMapRoom(roomNum.trim());
+			}
 			if (mGameMap.isOn()) {
 				return;
 			}
@@ -4008,6 +4027,10 @@ public class MapperController {
 			Map<String, String> exitDests = parseExitDestinations(info);
 			if (exitDests.isEmpty()) {
 				exitDests = parseExitDestinations(body);
+			}
+			// StickMUD sends "num": "" for a room that is not on its map, a ship's deck for one.
+			if (roomNum == null && info.has("num") && mGameMap != null && mMap != null) {
+				onGameMapRoom("");
 			}
 			onGmcpRoom(name, roomNum, x, y, z, exits, exitDests);
 		} catch (JSONException ignored) {

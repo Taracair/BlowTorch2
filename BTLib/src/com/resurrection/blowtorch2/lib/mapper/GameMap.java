@@ -191,7 +191,7 @@ final class GameMap {
 		fetch(true, on);
 	}
 
-	/** The player is in this room and the area on screen does not have it. */
+	/** The player is in this room, empty for one without a number, and it is not in the area on screen. */
 	void arrived(final String room) {
 		boolean moved = !room.equals(lastRoom);
 		lastRoom = room;
@@ -278,6 +278,10 @@ final class GameMap {
 	void route(final String query, final boolean go) {
 		if (lastRoom == null) {
 			walk.tell("the game has not said which room you are in. Take a step first.");
+			return;
+		}
+		if (lastRoom.length() == 0) {
+			walk.tell("the room you are in is not on the game's map.");
 			return;
 		}
 		final int ask = go ? ++asks : asks;
@@ -507,6 +511,8 @@ final class GameMap {
 		String id = room != null ? room : lastRoom;
 		if (id == null) {
 			walk.tell("the game has not said which room you are in. Take a step first.");
+		} else if (id.length() == 0) {
+			walk.tell("a room without a number is not on the game's map.");
 		} else if (installed.areaFileOf(id) == null) {
 			walk.tell("room " + id + " is not on the game's map.");
 		} else {
@@ -690,7 +696,7 @@ final class GameMap {
 			host.note("Mapper: showing the game's map (" + map.areas + " areas, " + map.rooms()
 					+ " rooms). .map note and .map link add to it. .map game off goes back to your own map.");
 		}
-		String room = lastRoom != null ? lastRoom : host.recall(KEY_ROOM);
+		String room = lastRoom != null && lastRoom.length() > 0 ? lastRoom : host.recall(KEY_ROOM);
 		File area = map.areaFileOf(room);
 		load(area != null ? area : map.firstArea(), room);
 		if (first && url != null && !url.equals(map.url)) {
